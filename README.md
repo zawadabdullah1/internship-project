@@ -1,11 +1,11 @@
 # LeadFlow
 
-LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. The React frontend demonstrates B2B lead generation, lead management, enrichment, and qualification using fictional sample data. The Node.js/Express backend currently provides API and MariaDB health checks; lead workflows are not connected to it yet.
+LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. The React frontend demonstrates B2B lead generation, lead management, enrichment, and qualification using fictional sample data. The Node.js/Express backend provides MariaDB-backed lead CRUD, filtering, bulk updates, qualification, and simulated enrichment APIs. The frontend is not yet connected to those APIs.
 
 ## Requirements
 
 - Node.js 22 or newer and npm.
-- XAMPP MariaDB running locally on port 3306 for the backend database health check.
+- XAMPP MariaDB running locally on port 3306 for backend database operations.
 - Docker Desktop only if using the optional frontend container deployment.
 
 ## Run the frontend
@@ -43,10 +43,11 @@ Edit `backend\.env` with the database credentials you configured. In a separate 
 Set-Location C:\Users\asus\OneDrive\Desktop\project\backend
 npm ci
 npm test
+npm run db:migrate
 npm run dev
 ```
 
-The backend health endpoints are `http://localhost:3001/api/health` and `http://localhost:3001/api/health/database`. The database check runs `SELECT 1`; it does not create tables.
+The backend health endpoints are `http://localhost:3001/api/health` and `http://localhost:3001/api/health/database`. See [`backend/README.md`](backend/README.md) for all API routes.
 
 ## Included frontend features
 
@@ -62,7 +63,7 @@ Lead records are stored in browser `localStorage` under `leadflow.allLeads.v1`; 
 ## Folder structure
 
 - `frontend/` — React, Vite, Tailwind CSS, frontend tests, and static Nginx container files.
-- `backend/` — Node.js/Express API scaffold, MariaDB connection pool, health checks, and backend tests.
+- `backend/` — Node.js/Express API, MariaDB schema and connection pool, lead services, and backend tests.
 - `docs/` — architecture, QA, deployment, demo, report outline, and screenshots.
 - `compose.yaml` — optional static frontend container; it does not start the backend or database.
 
@@ -103,4 +104,4 @@ The backend reads its local database settings from `backend/.env`; start from `b
 
 ## Current project limitations
 
-The backend is only a starting scaffold: it has health endpoints but no lead CRUD API, lead database schema/migrations, authentication, imports, or real external enrichment/search. The frontend still uses browser localStorage and simulated services. Database connectivity has not been verified using configured credentials. See the architecture and QA documents for detailed scope and next steps.
+The backend has no authentication/authorization, CSV/XLSX imports, CSV export endpoint, or real external scraping/enrichment. The frontend still uses browser localStorage and is not connected to backend lead APIs. Database connectivity has not been verified using configured credentials. See the architecture and QA documents for detailed scope and next steps.

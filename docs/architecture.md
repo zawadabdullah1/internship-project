@@ -4,7 +4,7 @@
 
 This repository is a monorepo with distinct `frontend/` and `backend/` applications. The React frontend is built with Vite; `frontend/src/main.jsx` mounts `App` inside React Router's `BrowserRouter`. Its dashboard layout renders the shared sidebar, navbar, and nested route outlet. Frontend services contain mock operations and browser storage access; data files hold illustrative sample records.
 
-The Node.js/Express backend is under `backend/`. It currently exposes API liveness and MariaDB connectivity checks. The frontend lead workflows do not call it yet.
+The Node.js/Express backend is under `backend/`. It provides a MariaDB-backed leads API for CRUD, list filters, bulk updates, qualification, and simulated enrichment. The frontend lead workflows do not call it yet.
 
 ```text
 project/
@@ -16,6 +16,8 @@ project/
   backend/
     Node.js + Express
     mysql2 connection pool -> local XAMPP MariaDB
+    lead CRUD, filtering, bulk updates, qualification, simulated enrichment
+    initial schema migration -> leads table and duplicate indexes
     GET /api/health and GET /api/health/database
   docs/
   compose.yaml -> optional frontend-only container
@@ -38,7 +40,7 @@ Frontend dependencies are recorded in `frontend/package.json` and `frontend/pack
 
 ## Lead data design
 
-There is not yet a lead SQL schema or migration system. The backend health check can verify a configured MariaDB connection, but the shared lead collection remains in browser localStorage at `leadflow.allLeads.v1`. Its records are JSON objects with fields such as:
+The initial MariaDB schema is defined in `backend/database/schema.sql` and applied with `npm run db:migrate` from `backend/`. The backend stores lead records in the `leads` table with normalized email, website, and business identity columns for duplicate protection. The React frontend's shared collection still remains in browser localStorage at `leadflow.allLeads.v1`; the frontend has not been switched to the API. Its records are JSON objects with fields such as:
 
 | Field | Purpose |
 | --- | --- |
@@ -57,33 +59,39 @@ Find Leads history is a separate JSON array in localStorage at `leadflow.searchH
 
 The mock qualification service awards 20 points each for valid email syntax, a valid HTTP(S)-style website hostname, complete profile (business name, industry, location, and description), a supported industry other than `Other`, and a non-empty phone field. It maps 80-100 to High Potential / Qualified, 50-79 to Medium Potential / Pending, and 0-49 to Low Potential / Unqualified.
 
-The lead store prevents duplicate creates using normalized email, normalized website (trailing slashes removed), or fallback business name + industry + location. These are client-side demo checks, not concurrency-safe database constraints.
+The frontend store prevents duplicate creates using normalized email, website, or business name + industry + location. The backend migration adds unique indexes for these same identity checks so concurrent API creates are rejected by MariaDB.
 
 ## Implemented API endpoints
 
-The backend currently provides only these health checks:
+The backend currently provides:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Confirms that the API process responds. |
 | `GET` | `/api/health/database` | Runs `SELECT 1` using the configured MariaDB connection pool. |
+| `GET` | `/api/leads` | Search, filter, sort, and paginate lead records. |
+| `GET` | `/api/leads/stats` | Return dynamic counts for qualified, unqualified, and pending leads. |
+| `GET` | `/api/leads/:id` | Read a lead profile. |
+| `POST` | `/api/leads` | Create a lead with validation and duplicate-conflict handling. |
+| `PATCH` | `/api/leads/:id` | Update a lead. |
+| `DELETE` | `/api/leads/:id` | Delete a lead. |
+| `POST` | `/api/leads/bulk-delete` | Delete selected leads. |
+| `PATCH` | `/api/leads/bulk-status` | Update selected lead statuses. |
+| `POST` | `/api/leads/:id/qualification` | Recalculate and persist one lead's score. |
+| `POST` | `/api/leads/qualification/bulk` | Recalculate selected lead scores. |
+| `POST` | `/api/leads/:id/enrichment` | Fill up to three missing fields with simulated `.example` values. |
 
-Find, enrich, qualify, and lead persistence calls still execute in the browser against fixture data/localStorage. There are no implemented lead CRUD endpoints, authentication, authorization, or database migrations.
+The frontend still uses localStorage and its existing mock services, so it is not yet calling these backend endpoints. Authentication, authorization, imports, and CSV export endpoints are not implemented.
 
-Suggested future lead REST surface (not implemented):
+Suggested future REST surface:
 
 | Method | Suggested path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/leads` | Search/filter/paginate authorized leads |
-| `POST` | `/api/leads` | Create/import a lead |
-| `GET` | `/api/leads/{id}` | Read a lead profile |
-| `PATCH` | `/api/leads/{id}` | Update a lead |
-| `DELETE` | `/api/leads/{id}` | Delete a lead |
-| `POST` | `/api/leads/{id}/enrichment` | Request authorized enrichment |
-| `POST` | `/api/leads/{id}/qualification` | Recalculate qualification |
-| `POST` | `/api/imports` | Upload and validate CSV/XLSX data |
+| `POST` | `/api/auth/login` | Authenticate a user after a user model and access controls are implemented. |
+| `POST` | `/api/imports` | Upload and validate CSV/XLSX data. |
+| `GET` | `/api/leads/export` | Export selected or filtered server-side records. |
 
-A future implementation should define authentication, authorization, rate limits, validation schemas, audit history, and error response contracts before wiring these paths into the UI.
+Before public deployment, add authentication and authorization, rate limiting, audit history, and an API error contract; then connect the frontend to the backend.
 
 ## Deployment architecture
 

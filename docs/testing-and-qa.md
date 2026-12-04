@@ -22,7 +22,7 @@ The Node built-in test suite covers:
 
 These are frontend service/unit checks; they do not represent backend or browser end-to-end coverage.
 
-The backend tests cover the API and database health endpoint response using a stubbed successful database check. They do not prove that the configured MariaDB server accepts credentials or that lead-table operations work.
+Backend unit/API tests cover liveness, request validation, unique-conflict handling, qualification rules, and simulated enrichment. Database-dependent CRUD tests require a configured MariaDB database and are not yet run.
 
 ## Manual browser checklist
 
@@ -37,15 +37,16 @@ Run `npm run dev` from `frontend/`, then check:
 7. Verify small-screen pages have no document-level horizontal overflow; wide tables should scroll inside their own container.
 8. Inspect the browser console and downloads for errors.
 
-Run `npm run dev` from `backend/` after configuring `backend/.env`, then check:
+Run `npm run db:migrate` and `npm run dev` from `backend/` after configuring `backend/.env`, then check:
 
 1. `GET http://localhost:3001/api/health` returns HTTP 200.
 2. `GET http://localhost:3001/api/health/database` returns HTTP 200 only when the MariaDB credentials and database are configured correctly.
-3. An unconfigured or unavailable database returns HTTP 503 without exposing credentials.
+3. Use a configured MariaDB database to manually exercise create, list/filter, update, delete, bulk status, qualification, and enrichment endpoints.
+4. An unconfigured or unavailable database returns HTTP 503 without exposing credentials.
 
 ## Requirements not testable in this repository
 
-The backend currently contains only health endpoints, not lead APIs. Authentication, lead database operations/migrations, Excel/XLSX import, backend data cleaning, server-side duplicate constraints, and real external enrichment remain unimplemented. Search and enrichment are deliberately local simulations. The health endpoint test uses a stub; do not mark actual MariaDB connectivity as passed until tested with a configured database.
+Authentication/authorization, CSV/XLSX file import, server-side CSV export, real external scraping/enrichment, and frontend-to-API integration remain unimplemented. Search and enrichment are simulations. The tests use a stubbed database for route-level checks; do not mark actual MariaDB persistence as passed until exercised with a configured database.
 
 ## Execution record
 
@@ -56,7 +57,8 @@ Execution in the implementation environment on 2026-12-04:
 - Frontend `npm install`: **completed** and restored dependencies; it reported cleanup warnings for the same locked native modules. The lockfile package versions remained unchanged.
 - Frontend `npm run build`: **passed** with Vite 6.4.6. Route-level splitting kept the largest chunk below Vite's 500 kB advisory threshold. Rollup still warns that React Router's `"use client"` module directives are ignored in the client-side bundle.
 - Backend dependency installation: **passed**; npm reported 0 vulnerabilities.
-- Backend `npm test`: **passed**, 1 health-route test.
+- Backend clean install (`npm ci`): **passed**, 78 packages audited, 0 vulnerabilities.
+- Backend `npm test`: **passed**, 5 tests covering health, lead validation/conflict responses, qualification, and simulated enrichment.
 - Frontend `npm ls --depth=0`: **passed**, all declared frontend dependencies are present.
 - Frontend `npm audit`: **passed**, 0 vulnerabilities after upgrading React Router DOM to 7.18.7; backend dependency installation also reported 0 vulnerabilities.
 - Backend HTTP smoke test: `/api/health` returned HTTP 200. `/api/health/database` returned the expected HTTP 503 because no private backend `.env` credentials or `leadflow` database have been configured yet.
@@ -68,5 +70,5 @@ Execution in the implementation environment on 2026-12-04:
 - Direct browser download event: **not verified**; the automated CSV helper test verifies Blob creation, filename assignment, and the download link click, but the integrated browser did not report a download event during this run.
 - MySQL/MariaDB environment: the Windows `mysql` service is running MariaDB 10.4.32 and TCP port 3306 is reachable. Actual authenticated database connectivity remains **unverified** until credentials and the `leadflow` database are configured.
 - A pre-existing Vite dev server still occupies port 5173 and was left running; stop it from its original terminal before starting the relocated frontend dev server or retrying `npm ci`.
-- Full manual checklist: **partially executed**. Authentication, lead API/database operations and migrations, CSV/XLSX imports, backend cleaning, and real enrichment cannot be tested because the corresponding backend features do not exist. See the limitation list above.
+- Full manual checklist: **partially executed**. Database CRUD, migrations, authentication, CSV/XLSX imports, backend cleaning, and real enrichment have not been tested end-to-end. See the limitation list above.
 - Install note: `npm ci` reports that Recharts 2.15.4 is deprecated and that esbuild's install script is not covered by npm's install-script approval policy. The production build and automated tests nevertheless passed; do not treat this as an upgrade recommendation without checking compatibility.

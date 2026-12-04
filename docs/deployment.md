@@ -41,10 +41,11 @@ Edit `backend\.env` with the database credentials you configured. In another Pow
 Set-Location C:\Users\asus\OneDrive\Desktop\project\backend
 npm ci
 npm test
+npm run db:migrate
 npm run dev
 ```
 
-Check `http://localhost:3001/api/health` for API liveness and `http://localhost:3001/api/health/database` for a MariaDB `SELECT 1` connectivity check. The backend currently has no lead CRUD endpoints or schema migrations.
+Run the migration after creating the database and configuring `backend\.env`. Check `http://localhost:3001/api/health` for API liveness and `http://localhost:3001/api/health/database` for a MariaDB `SELECT 1` connectivity check. Lead API routes are documented in [`../backend/README.md`](../backend/README.md).
 
 ## Environment configuration and secrets
 
@@ -71,4 +72,4 @@ Compose builds only the static React app through Nginx. It does not start the ba
 
 ## Production considerations
 
-For real deployment, use HTTPS, host the API separately, implement authentication and server-side authorization, add a lead schema/migrations and backups, and configure CORS and API routing deliberately. Do not use the localStorage demo as a multi-user CRM or store sensitive lead data in it.
+For real deployment, use HTTPS, host the API separately, implement authentication and server-side authorization, maintain versioned migrations and backups, and configure CORS and API routing deliberately. Do not use the localStorage demo as a multi-user CRM or store sensitive lead data in it.

@@ -12,7 +12,7 @@
 
 - B2B lead acquisition problem and motivation.
 - Project objectives and separate frontend/backend scope.
-- Constraints: backend currently has health checks only; lead CRUD, authentication, lead schema/migrations, XLSX import, and live scraping are not implemented.
+- Constraints: backend has lead APIs and an initial MariaDB schema, but authentication, file imports, frontend/API integration, and live scraping are not implemented.
 - Internship organization and responsibilities (fill in verified details).
 
 ## Chapter 2: Background and Requirements
@@ -43,11 +43,11 @@
 
 - Environment, Node/npm versions, and commands executed.
 - Frontend automated test cases and actual pass/fail output (`npm test` run from `frontend/`).
-- Backend health API tests and actual pass/fail output (`npm test` run from `backend/`).
+- Backend API tests and actual pass/fail output (`npm test` run from `backend/`).
 - Frontend production build output (`npm run build` run from `frontend/`).
 - Manual browser checklist results by route and viewport.
 - Known warnings and limitations.
-- Do not claim API/auth/database/import testing: these systems are not present in the repository.
+- Do not claim authenticated database CRUD or import testing until integration tests run against a configured MariaDB database.
 
 ## Chapter 6: Deployment and User Guide
 
@@ -60,7 +60,7 @@
 ## Chapter 7: Conclusion and Future Work
 
 - Delivered frontend outcomes and learning.
-- Lead REST APIs, authentication, lead database schema/migrations, XLSX import/data cleaning, audit logs, integration tests, and authorized enrichment as future work.
+- Authentication, CSV/XLSX import and cleaning, frontend/API integration, audit logs, real-source enrichment, and end-to-end integration tests as future work.
 
 ## Appendices
 
