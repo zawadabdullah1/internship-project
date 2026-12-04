@@ -1,0 +1,42 @@
+export const recentActivities = [
+  {
+    id: "activity-1",
+    title: "25 new leads collected",
+    detail: "Austin, TX · Clothing & Fashion",
+    time: "12 minutes ago",
+    type: "collected",
+    status: "Completed",
+  },
+  {
+    id: "activity-2",
+    title: "15 business profiles enriched",
+    detail: "Contact details and company profiles updated",
+    time: "38 minutes ago",
+    type: "enriched",
+    status: "Completed",
+  },
+  {
+    id: "activity-3",
+    title: "10 leads qualified",
+    detail: "High-potential prospects added to your list",
+    time: "1 hour ago",
+    type: "qualified",
+    status: "Completed",
+  },
+  {
+    id: "activity-4",
+    title: "CSV export completed",
+    detail: "Leads · 48 records",
+    time: "2 hours ago",
+    type: "exported",
+    status: "Completed",
+  },
+  {
+    id: "activity-5",
+    title: "8 new businesses added",
+    detail: "Portland, OR · E-commerce",
+    time: "3 hours ago",
+    type: "collected",
+    status: "Completed",
+  },
+];

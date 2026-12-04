@@ -1,0 +1,101 @@
+import React, { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import DashboardLayout from "./components/layout/DashboardLayout.jsx";
+
+const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const AllLeadsPage = lazy(() => import("./pages/AllLeadsPage.jsx"));
+const FindLeadsPage = lazy(() => import("./pages/FindLeadsPage.jsx"));
+const EnrichmentPage = lazy(() => import("./pages/EnrichmentPage.jsx"));
+const QualificationPage = lazy(() => import("./pages/QualificationPage.jsx"));
+const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage.jsx"));
+
+const pages = [
+  {
+    path: "dashboard",
+    title: "Dashboard",
+    description:
+      "Your lead generation workspace at a glance. Dashboard analytics and activity will appear here.",
+  },
+  {
+    path: "find-leads",
+    title: "Find Leads",
+    description:
+      "Discover business prospects by industry, location, and the criteria that matter to your team.",
+  },
+  {
+    path: "all-leads",
+    title: "All Leads",
+    description:
+      "Review and manage the business leads collected for your workspace.",
+  },
+  {
+    path: "enrichment",
+    title: "Lead Enrichment",
+    description:
+      "Review lead profiles and their data enrichment status.",
+  },
+  {
+    path: "qualification",
+    title: "Lead Qualification",
+    description:
+      "Prioritize prospects using qualification criteria and lead scores.",
+  },
+  {
+    path: "activity-logs",
+    title: "Activity Logs",
+    description:
+      "Keep track of recent actions and lead generation activity.",
+  },
+  {
+    path: "settings",
+    title: "Settings",
+    description:
+      "Manage your LeadFlow workspace preferences.",
+  },
+];
+
+export default function App() {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          className="p-6 text-center text-sm text-slate-500"
+        >
+          Loading LeadFlow...
+        </div>
+      }
+    >
+      <Routes>
+        <Route element={<DashboardLayout />}>
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          {pages.map((page) => (
+            <Route
+              key={page.path}
+              path={page.path}
+              element={
+                page.path === "dashboard" ? (
+                  <DashboardPage />
+                ) : page.path === "find-leads" ? (
+                  <FindLeadsPage />
+                ) : page.path === "all-leads" ? (
+                  <AllLeadsPage />
+                ) : page.path === "enrichment" ? (
+                  <EnrichmentPage />
+                ) : page.path === "qualification" ? (
+                  <QualificationPage />
+                ) : (
+                  <PlaceholderPage
+                    title={page.title}
+                    description={page.description}
+                  />
+                )
+              }
+            />
+          ))}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
