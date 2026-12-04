@@ -2,6 +2,124 @@
 
 LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. The React frontend provides account sign-up/sign-in, protected dashboard pages, and lead management. The Node.js/Express backend stores accounts, sessions, and account-owned leads in MariaDB. Find Leads and enrichment remain clearly labeled simulations; no external scraping is performed.
 
+## System diagrams
+
+### Application architecture
+
+```mermaid
+flowchart LR
+    user["User"]
+
+    subgraph browser["Browser - React and Vite"]
+        pages["Pages and React Router"]
+        auth["AuthProvider and protected routes"]
+        leads["LeadsProvider"]
+        apiClient["API client - credentialed HTTP"]
+        localPrefs["localStorage - theme and search history"]
+
+        pages --> auth
+        pages --> leads
+        auth --> apiClient
+        leads --> apiClient
+        pages --> localPrefs
+    end
+
+    subgraph backend["Node.js and Express API"]
+        origin["CORS and trusted-origin checks"]
+        authRoutes["Authentication routes"]
+        sessionAuth["Session authentication"]
+        leadRoutes["Lead routes"]
+        services["Lead repository and scoring services"]
+        enrichment["Simulated enrichment service"]
+
+        origin --> authRoutes
+        origin --> sessionAuth
+        sessionAuth --> leadRoutes
+        leadRoutes --> services
+        leadRoutes --> enrichment
+    end
+
+    database[("MariaDB")]
+
+    user --> pages
+    apiClient -->|"JSON requests and HttpOnly cookie"| origin
+    authRoutes --> database
+    sessionAuth --> database
+    services --> database
+```
+
+### Entity relationship diagram
+
+```mermaid
+erDiagram
+    USERS {
+        CHAR36 id PK
+        VARCHAR80 name
+        VARCHAR254 email UK
+        VARCHAR255 password_hash
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    SESSIONS {
+        CHAR64 token_hash PK
+        CHAR36 user_id FK
+        DATETIME expires_at
+        TIMESTAMP created_at
+    }
+
+    LEADS {
+        VARCHAR64 id PK
+        CHAR36 owner_id FK "nullable for legacy unassigned records"
+        VARCHAR200 business_name
+        VARCHAR200 business_name_normalized
+        VARCHAR120 industry
+        VARCHAR120 industry_normalized
+        VARCHAR320 email
+        VARCHAR320 email_normalized
+        VARCHAR80 phone
+        VARCHAR512 website
+        VARCHAR512 website_normalized
+        VARCHAR255 location
+        VARCHAR255 location_normalized
+        TEXT description
+        TINYINT lead_score
+        VARCHAR24 status
+        VARCHAR32 enrichment_status
+        VARCHAR120 enrichment_source
+        VARCHAR120 source
+        JSON social_links
+        DATE date_added
+        DATE last_updated
+    }
+
+    USERS ||--o{ SESSIONS : owns
+    USERS ||--o{ LEADS : owns
+```
+
+### UML sequence diagram: sign in and request leads
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Browser as React frontend
+    participant API as Express API
+    participant DB as MariaDB
+
+    User->>Browser: Submit email and password
+    Browser->>API: POST /api/auth/login
+    API->>DB: Find user by email
+    DB-->>API: User record and password hash
+    API->>API: Verify password and create session token
+    API->>DB: Store SHA-256 hash of session token
+    API-->>Browser: Set HttpOnly cookie and return user profile
+    Browser->>API: GET /api/leads with session cookie
+    API->>DB: Validate session and query leads for owner_id
+    DB-->>API: Leads belonging to signed-in user
+    API-->>Browser: Return lead data
+    Browser-->>User: Render account dashboard
+```
+
 ## Requirements
 
 - Node.js 22 or newer and npm.
