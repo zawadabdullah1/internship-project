@@ -2,23 +2,23 @@
 
 ## Implemented architecture
 
-This repository is a single-page React frontend built with Vite. `src/main.jsx` mounts `App` inside React Router's `BrowserRouter`. The dashboard layout renders the shared sidebar, navbar, and nested route outlet. Page components compose feature UI; services contain mock operations and browser storage access; data files hold illustrative sample records.
+This repository is a monorepo with distinct `frontend/` and `backend/` applications. The React frontend is built with Vite; `frontend/src/main.jsx` mounts `App` inside React Router's `BrowserRouter`. Its dashboard layout renders the shared sidebar, navbar, and nested route outlet. Frontend services contain mock operations and browser storage access; data files hold illustrative sample records.
+
+The Node.js/Express backend is under `backend/`. It currently exposes API liveness and MariaDB connectivity checks. The frontend lead workflows do not call it yet.
 
 ```text
-Browser
-  React 18 + React Router 7 (declarative APIs)
-    DashboardLayout
-      Dashboard / Find Leads / All Leads / Enrichment / Qualification
-      Activity Logs / Settings (placeholder pages)
-    Feature components
-    Service modules
-      leadSearchService -> fictional in-memory records
-      leadEnrichmentService -> generated fictional example values
-      leadQualificationService -> deterministic five-rule score
-      leadStore -> localStorage-backed shared browser state
-      searchHistory -> localStorage-backed search history
-      DashboardLayout -> persistent bright/dark theme preference
-    Nginx (optional container) -> static dist/ and SPA fallback
+project/
+  frontend/
+    React 18 + React Router 7 + Vite + Tailwind CSS
+    lead search/enrichment/qualification demo services
+    localStorage-backed lead store and search history
+    Nginx static container files
+  backend/
+    Node.js + Express
+    mysql2 connection pool -> local XAMPP MariaDB
+    GET /api/health and GET /api/health/database
+  docs/
+  compose.yaml -> optional frontend-only container
 ```
 
 ## Technologies
@@ -30,13 +30,15 @@ Browser
 - Lucide React icons
 - Recharts
 - Node built-in `node:test` and `node:assert`
+- Node.js and Express backend with `mysql2` and `dotenv`
+- XAMPP MariaDB 10.4.32 in the current local development environment
 - Optional Docker multi-stage build and Nginx static hosting
 
-Exact dependency versions and ranges are recorded in `package.json` and `package-lock.json`.
+Frontend dependencies are recorded in `frontend/package.json` and `frontend/package-lock.json`; backend dependencies are recorded separately in `backend/package.json` and `backend/package-lock.json`.
 
 ## Lead data design
 
-There is no SQL/NoSQL database or migration system in this project. The shared lead collection is stored in browser localStorage at `leadflow.allLeads.v1`. Its records are JSON objects with fields such as:
+There is not yet a lead SQL schema or migration system. The backend health check can verify a configured MariaDB connection, but the shared lead collection remains in browser localStorage at `leadflow.allLeads.v1`. Its records are JSON objects with fields such as:
 
 | Field | Purpose |
 | --- | --- |
@@ -57,11 +59,18 @@ The mock qualification service awards 20 points each for valid email syntax, a v
 
 The lead store prevents duplicate creates using normalized email, normalized website (trailing slashes removed), or fallback business name + industry + location. These are client-side demo checks, not concurrency-safe database constraints.
 
-## API endpoints
+## Implemented API endpoints
 
-There are **no implemented HTTP API endpoints**. Find, enrich, qualify, and persistence calls execute in the browser against fixture data/localStorage. The frontend therefore cannot verify backend authentication, authorization, request validation, database consistency, or API failure behavior.
+The backend currently provides only these health checks:
 
-Suggested future REST surface (design suggestion only; not implemented):
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Confirms that the API process responds. |
+| `GET` | `/api/health/database` | Runs `SELECT 1` using the configured MariaDB connection pool. |
+
+Find, enrich, qualify, and lead persistence calls still execute in the browser against fixture data/localStorage. There are no implemented lead CRUD endpoints, authentication, authorization, or database migrations.
+
+Suggested future lead REST surface (not implemented):
 
 | Method | Suggested path | Purpose |
 | --- | --- | --- |
@@ -78,4 +87,4 @@ A future implementation should define authentication, authorization, rate limits
 
 ## Deployment architecture
 
-`npm run build` emits a static `dist/` folder. The optional `Dockerfile` copies that output into an Nginx image; `nginx.conf` falls back to `index.html` for React Router routes. No API proxy or backend service is configured.
+From `frontend/`, `npm run build` emits `frontend/dist/`. The frontend Dockerfile copies that output into an Nginx image; `frontend/nginx.conf` falls back to `index.html` for React Router routes. Root `compose.yaml` currently builds only the frontend. Run the backend locally from `backend/`; no backend container or API proxy is configured.

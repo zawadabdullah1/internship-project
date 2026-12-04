@@ -2,12 +2,12 @@
 
 ## Before presenting
 
-1. Install Node.js 20.19+ or Node.js 22 LTS.
-2. In PowerShell, run `cd C:\Users\asus\OneDrive\Desktop\project`.
-3. Run `npm ci`, `npm test`, and `npm run build`.
-4. Start with `npm run dev` and open the URL printed by Vite.
-5. Use the fictional sample data and avoid entering real personal/contact information.
-6. For a clean browser demonstration, clear this site's local storage from browser developer tools; this resets local changes and search history.
+1. Install Node.js 22 or newer and start the XAMPP MariaDB service if showing backend health checks.
+2. In one PowerShell terminal, run `Set-Location C:\Users\asus\OneDrive\Desktop\project\frontend`, then `npm ci`, `npm test`, and `npm run dev`.
+3. If demonstrating the backend, create the `leadflow` database and user, copy `backend\.env.example` to `backend\.env`, and set the matching credentials.
+4. In a second terminal, run `Set-Location C:\Users\asus\OneDrive\Desktop\project\backend`, then `npm ci`, `npm test`, and `npm run dev`.
+5. Use fictional sample data and avoid entering real personal/contact information.
+6. For a clean browser demonstration, clear this site's local storage from browser developer tools; this resets local changes, theme preference, and search history.
 
 ## Suggested 5-minute walkthrough
 
@@ -17,7 +17,7 @@
 4. **Lead Enrichment** — choose a pending profile, inspect Available/Missing fields, simulate enrichment, and show that values are labeled mock data.
 5. **Lead Qualification** — inspect the five 20-point criteria, requalify a profile, and show its score/status in All Leads.
 6. **Responsive design** — resize to a phone width; demonstrate navigation and table-local horizontal scrolling.
-7. **Close honestly** — explain that backend APIs, authentication, SQL storage, XLSX import, and real enrichment are future work rather than implemented features.
+7. **Backend status** — show `/api/health` and `/api/health/database` if configured. Explain that lead CRUD APIs, authentication, lead tables/migrations, XLSX import, and real enrichment remain future work; the current frontend still uses localStorage.
 
 ## Screenshots
 

@@ -1,39 +1,52 @@
-# LeadFlow Frontend
+# LeadFlow
 
-LeadFlow is a frontend-only demonstration of a B2B lead generation, lead management, enrichment, and qualification workspace. All business records are fictional sample data. Discovery, enrichment, and qualification are local simulations; this project does not scrape websites or call a backend.
+LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. The React frontend demonstrates B2B lead generation, lead management, enrichment, and qualification using fictional sample data. The Node.js/Express backend currently provides API and MariaDB health checks; lead workflows are not connected to it yet.
 
 ## Requirements
 
-- Node.js 20.19+ (or a current Node.js 22 LTS release)
-- npm
-- Docker Desktop only if using the optional container deployment
+- Node.js 22 or newer and npm.
+- XAMPP MariaDB running locally on port 3306 for the backend database health check.
+- Docker Desktop only if using the optional frontend container deployment.
 
-## Windows quick start
+## Run the frontend
 
-Open PowerShell in the project directory:
+Open PowerShell and install the frontend dependencies:
 
 ```powershell
-cd C:\Users\asus\OneDrive\Desktop\project
+Set-Location C:\Users\asus\OneDrive\Desktop\project\frontend
 npm ci
+npm test
 npm run dev
 ```
 
 Open the local URL printed by Vite (normally `http://localhost:5173`). Stop the development server with `Ctrl+C`.
 
-## Tests and production build
+To build or preview the production frontend, run these from `frontend/`:
 
 ```powershell
-npm test
 npm run build
-```
-
-The test suite uses Node's built-in test runner and does not require installing a test framework. To preview the generated production bundle locally:
-
-```powershell
 npm run preview
 ```
 
-Vite prints the preview URL in the terminal.
+## Run the backend
+
+The backend uses Express, `mysql2`, and the local XAMPP MariaDB server. First create the `leadflow` database and a dedicated database user using the steps in [`backend/README.md`](backend/README.md). Then copy the example configuration from the project root:
+
+```powershell
+Set-Location C:\Users\asus\OneDrive\Desktop\project
+Copy-Item backend\.env.example backend\.env
+```
+
+Edit `backend\.env` with the database credentials you configured. In a separate PowerShell terminal:
+
+```powershell
+Set-Location C:\Users\asus\OneDrive\Desktop\project\backend
+npm ci
+npm test
+npm run dev
+```
+
+The backend health endpoints are `http://localhost:3001/api/health` and `http://localhost:3001/api/health/database`. The database check runs `SELECT 1`; it does not create tables.
 
 ## Included frontend features
 
@@ -44,16 +57,23 @@ Vite prints the preview URL in the terminal.
 - Lead Qualification with a transparent 100-point sample score and shared status updates.
 - Responsive navigation and dashboard layout with bright and dark themes.
 
-Lead records are stored in browser `localStorage` under `leadflow.allLeads.v1`; Find Leads search history uses `leadflow.searchHistory.v1`; the selected theme uses `leadflow.theme.v1`. This is local demo storage, not a server database or a secure multi-user store. Clearing browser site data removes these preferences and records.
+Lead records are stored in browser `localStorage` under `leadflow.allLeads.v1`; Find Leads search history uses `leadflow.searchHistory.v1`; the selected theme uses `leadflow.theme.v1`. The frontend is not yet connected to the backend for lead data.
+
+## Folder structure
+
+- `frontend/` — React, Vite, Tailwind CSS, frontend tests, and static Nginx container files.
+- `backend/` — Node.js/Express API scaffold, MariaDB connection pool, health checks, and backend tests.
+- `docs/` — architecture, QA, deployment, demo, report outline, and screenshots.
+- `compose.yaml` — optional static frontend container; it does not start the backend or database.
 
 ## Optional Docker deployment
 
-The Docker image serves the static Vite production build using Nginx and includes SPA route fallback for direct navigation and refreshes.
+The Docker image serves only the static Vite production build using Nginx and includes SPA route fallback for direct navigation and refreshes.
 
-Install and start Docker Desktop first, then in PowerShell:
+Install and start Docker Desktop first, then run from the project root:
 
 ```powershell
-cd C:\Users\asus\OneDrive\Desktop\project
+Set-Location C:\Users\asus\OneDrive\Desktop\project
 docker compose config
 docker compose up --build -d
 docker compose ps
@@ -69,10 +89,11 @@ Docker was unavailable in the implementation environment, so the Docker build, h
 
 ## Configuration and secrets
 
-There are currently no frontend environment variables or secrets. `.env.example` records this explicitly. Do not put credentials in `VITE_*` variables: Vite embeds those values into public browser assets. A future backend should keep secrets server-side and provide an authenticated API.
+The backend reads its local database settings from `backend/.env`; start from `backend/.env.example`. The frontend has no required environment variables. Never put database credentials in frontend `VITE_*` variables because Vite embeds those values into public browser assets.
 
 ## Project documentation
 
+- [Backend setup](backend/README.md)
 - [System architecture, data model, and API status](docs/architecture.md)
 - [QA scope, automated tests, and manual checklist](docs/testing-and-qa.md)
 - [Local and Docker deployment instructions](docs/deployment.md)
@@ -82,4 +103,4 @@ There are currently no frontend environment variables or secrets. `.env.example`
 
 ## Current project limitations
 
-No Python/backend service, authentication, server database, migrations, REST API, Excel import, or real external enrichment/search exists in this repository. Those requirements cannot be tested or deployed until their implementation and configuration are added. See the architecture and QA documents for detailed scope and recommended next steps.
+The backend is only a starting scaffold: it has health endpoints but no lead CRUD API, lead database schema/migrations, authentication, imports, or real external enrichment/search. The frontend still uses browser localStorage and simulated services. Database connectivity has not been verified using configured credentials. See the architecture and QA documents for detailed scope and next steps.

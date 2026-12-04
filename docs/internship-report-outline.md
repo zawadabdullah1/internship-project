@@ -11,8 +11,8 @@
 ## Chapter 1: Introduction
 
 - B2B lead acquisition problem and motivation.
-- Project objectives and frontend-only scope.
-- Constraints: no backend, authentication, database, XLSX importer, or live scraping in this repository.
+- Project objectives and separate frontend/backend scope.
+- Constraints: backend currently has health checks only; lead CRUD, authentication, lead schema/migrations, XLSX import, and live scraping are not implemented.
 - Internship organization and responsibilities (fill in verified details).
 
 ## Chapter 2: Background and Requirements
@@ -42,8 +42,9 @@
 ## Chapter 5: Testing and Results
 
 - Environment, Node/npm versions, and commands executed.
-- Automated test cases and actual pass/fail output (`npm test`).
-- Production build output (`npm run build`).
+- Frontend automated test cases and actual pass/fail output (`npm test` run from `frontend/`).
+- Backend health API tests and actual pass/fail output (`npm test` run from `backend/`).
+- Frontend production build output (`npm run build` run from `frontend/`).
 - Manual browser checklist results by route and viewport.
 - Known warnings and limitations.
 - Do not claim API/auth/database/import testing: these systems are not present in the repository.
@@ -59,7 +60,7 @@
 ## Chapter 7: Conclusion and Future Work
 
 - Delivered frontend outcomes and learning.
-- Backend REST service, authentication, database/migrations, XLSX import/data cleaning, audit logs, integration tests, and authorized enrichment as future work.
+- Lead REST APIs, authentication, lead database schema/migrations, XLSX import/data cleaning, audit logs, integration tests, and authorized enrichment as future work.
 
 ## Appendices
 
@@ -72,7 +73,8 @@
 
 | Check | Command/route | Result | Evidence/date |
 | --- | --- | --- | --- |
-| Unit/service tests | `npm test` | Fill from actual run | Attach terminal output |
-| Production build | `npm run build` | Fill from actual run | Attach terminal output |
+| Frontend unit/service tests | `npm test` from `frontend/` | Fill from actual run | Attach terminal output |
+| Backend health tests | `npm test` from `backend/` | Fill from actual run | Attach terminal output |
+| Frontend production build | `npm run build` from `frontend/` | Fill from actual run | Attach terminal output |
 | Browser feature checklist | routes listed in `testing-and-qa.md` | Fill from actual run | Record browser/version |
 | Docker deployment | `docker compose up --build -d` | Not verified until Docker run | Record host and date |
