@@ -17,6 +17,7 @@ Browser
       leadQualificationService -> deterministic five-rule score
       leadStore -> localStorage-backed shared browser state
       searchHistory -> localStorage-backed search history
+      DashboardLayout -> persistent bright/dark theme preference
     Nginx (optional container) -> static dist/ and SPA fallback
 ```
 
@@ -48,7 +49,7 @@ There is no SQL/NoSQL database or migration system in this project. The shared l
 | `dateAdded`, `lastUpdated` | ISO-like date strings |
 | `hasEmail`, `hasPhone`, `hasWebsite`, `hasSocialMedia` | Convenience flags used by discovery UI |
 
-Find Leads history is a separate JSON array in localStorage at `leadflow.searchHistory.v1`. Neither storage key is shared between browsers or users, access-controlled, backed up, or suitable for production personal data.
+Find Leads history is a separate JSON array in localStorage at `leadflow.searchHistory.v1`. The selected bright/dark appearance is stored at `leadflow.theme.v1`. These browser preferences and records are not shared between users, access-controlled, backed up, or suitable for production personal data.
 
 ## Scoring and duplicate handling
 

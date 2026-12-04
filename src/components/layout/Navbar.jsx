@@ -4,8 +4,10 @@ import {
   Check,
   ChevronDown,
   Menu,
+  Moon,
   Search,
   Settings,
+  Sun,
   UserRound,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -25,7 +27,7 @@ const searchablePages = Object.entries(pageTitles).map(([path, title]) => ({
   title,
 }));
 
-export default function Navbar({ onOpenMobile }) {
+export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -168,6 +170,21 @@ export default function Navbar({ onOpenMobile }) {
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={
+            theme === "dark" ? "Switch to bright theme" : "Switch to dark theme"
+          }
+          aria-pressed={theme === "dark"}
+          title={
+            theme === "dark" ? "Switch to bright theme" : "Switch to dark theme"
+          }
+          className="rounded-lg p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+        >
+          {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+        </button>
 
         <div className="relative border-l border-slate-200 pl-2 sm:pl-3" ref={profileRef}>
           <button

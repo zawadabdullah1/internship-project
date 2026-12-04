@@ -42,9 +42,9 @@ Vite prints the preview URL in the terminal.
 - All Leads with add/edit/delete, filters, pagination, bulk updates, and CSV export.
 - Lead Enrichment with simulated, fictional data and persistent shared lead updates.
 - Lead Qualification with a transparent 100-point sample score and shared status updates.
-- Responsive navigation and dashboard layout.
+- Responsive navigation and dashboard layout with bright and dark themes.
 
-Lead records are stored in browser `localStorage` under `leadflow.allLeads.v1`; Find Leads search history uses `leadflow.searchHistory.v1`. This is local demo storage, not a server database or a secure multi-user store. Clearing browser site data removes these records.
+Lead records are stored in browser `localStorage` under `leadflow.allLeads.v1`; Find Leads search history uses `leadflow.searchHistory.v1`; the selected theme uses `leadflow.theme.v1`. This is local demo storage, not a server database or a secure multi-user store. Clearing browser site data removes these preferences and records.
 
 ## Optional Docker deployment
 
