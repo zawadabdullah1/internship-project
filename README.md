@@ -214,6 +214,7 @@ The backend reads its local database settings from `backend/.env`; start from `b
 
 ## Project documentation
 
+- [Tentative product requirements](docs/product-requirements.md)
 - [Backend setup](backend/README.md)
 - [System architecture, data model, and API status](docs/architecture.md)
 - [QA scope, automated tests, and manual checklist](docs/testing-and-qa.md)
