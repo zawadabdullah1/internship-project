@@ -6,13 +6,13 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import { qualificationDistribution } from "../../data/qualificationDistribution.js";
 import ChartCard from "./ChartCard.jsx";
 
-const totalLeads = qualificationDistribution.reduce(
-  (total, item) => total + item.value,
-  0,
-);
+const colors = {
+  "High Potential": "#10b981",
+  "Medium Potential": "#f59e0b",
+  "Low Potential": "#f87171",
+};
 
 function QualificationTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -28,7 +28,14 @@ function QualificationTooltip({ active, payload }) {
   );
 }
 
-export default function QualificationChart() {
+export default function QualificationChart({ leads }) {
+  const qualificationDistribution = [
+    { name: "High Potential", value: leads.filter((lead) => lead.leadScore >= 80).length, color: colors["High Potential"] },
+    { name: "Medium Potential", value: leads.filter((lead) => lead.leadScore >= 50 && lead.leadScore < 80).length, color: colors["Medium Potential"] },
+    { name: "Low Potential", value: leads.filter((lead) => lead.leadScore < 50).length, color: colors["Low Potential"] },
+  ];
+  const totalLeads = leads.length;
+
   return (
     <ChartCard
       title="Lead Qualification"
@@ -62,7 +69,9 @@ export default function QualificationChart() {
       </div>
       <div className="mt-2 space-y-3">
         {qualificationDistribution.map((item) => {
-          const percent = Math.round((item.value / totalLeads) * 100);
+          const percent = totalLeads
+            ? Math.round((item.value / totalLeads) * 100)
+            : 0;
           return (
             <div key={item.name}>
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
@@ -87,9 +96,6 @@ export default function QualificationChart() {
           );
         })}
       </div>
-      <p className="mt-4 text-[11px] text-slate-400">
-        Illustrative mock data
-      </p>
     </ChartCard>
   );
 }

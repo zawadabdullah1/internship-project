@@ -3,6 +3,7 @@ import {
   Bell,
   Check,
   ChevronDown,
+  LogOut,
   Menu,
   Moon,
   Search,
@@ -11,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext.jsx";
 
 const pageTitles = {
   "/dashboard": "Dashboard",
@@ -30,14 +32,23 @@ const searchablePages = Object.entries(pageTitles).map(([path, title]) => ({
 export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const searchRef = useRef(null);
   const notificationRef = useRef(null);
   const profileRef = useRef(null);
   const title = pageTitles[pathname] ?? "Dashboard";
+  const initials = (user?.name ?? "User")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
   const matchingPages = searchablePages.filter((page) =>
     page.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -60,6 +71,22 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
       navigate(matchingPages[0].path);
       setQuery("");
       setSearchOpen(false);
+    }
+
+    async function handleLogout() {
+      setLogoutError("");
+      setLoggingOut(true);
+      try {
+        await logout();
+        setProfileOpen(false);
+        navigate("/login", { replace: true });
+      } catch (error) {
+        setLogoutError(
+          error instanceof Error ? error.message : "Unable to sign out right now.",
+        );
+      } finally {
+        setLoggingOut(false);
+      }
     }
   }
 
@@ -190,19 +217,19 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
           <button
             type="button"
             onClick={() => setProfileOpen((open) => !open)}
-            aria-label="Admin profile menu"
+            aria-label="Account menu"
             aria-expanded={profileOpen}
             className="flex items-center gap-2 rounded-lg p-1.5 transition hover:bg-slate-50"
           >
             <span className="flex size-9 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700 ring-1 ring-blue-200/70">
-              JD
+              {initials}
             </span>
             <span className="hidden text-left sm:block">
               <span className="block text-[13px] font-semibold leading-4 text-slate-800">
-                Jordan Davis
+                {user?.name}
               </span>
               <span className="block pt-0.5 text-[11px] leading-3 text-slate-500">
-                Admin
+                {user?.email}
               </span>
             </span>
             <ChevronDown
@@ -214,9 +241,11 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
             <div className="absolute right-0 top-12 z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/10">
               <div className="border-b border-slate-100 px-3 py-2.5">
                 <p className="text-[13px] font-semibold text-slate-800">
-                  Jordan Davis
+                  {user?.name}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">Workspace admin</p>
+                <p className="mt-0.5 truncate text-xs text-slate-500">
+                  {user?.email}
+                </p>
               </div>
               <Link
                 to="/settings"
@@ -234,6 +263,20 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
                 <Settings size={16} className="text-slate-400" />
                 Workspace settings
               </Link>
+              {logoutError && (
+                <p role="alert" className="px-3 py-2 text-xs text-rose-700">
+                  {logoutError}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+              >
+                <LogOut size={16} />
+                {loggingOut ? "Signing out…" : "Sign out"}
+              </button>
             </div>
           )}
         </div>

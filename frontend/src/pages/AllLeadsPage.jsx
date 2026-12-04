@@ -19,12 +19,6 @@ import LeadManagementTable from "../components/leads/LeadManagementTable.jsx";
 import LeadProfileModal from "../components/leads/LeadProfileModal.jsx";
 import LeadStatusBadge from "../components/leads/LeadStatusBadge.jsx";
 import useLeads from "../hooks/useLeads.js";
-import {
-  createLeadInStore,
-  deleteLeadsFromStore,
-  updateLeadInStore,
-  updateLeadStatuses,
-} from "../services/leadStore.js";
 import { exportLeadsToCsv } from "../utils/exportLeadsToCsv.js";
 
 function KpiCard({ label, value, note, icon: Icon, tone }) {
@@ -116,7 +110,13 @@ function MoreActionsMenu({ onExportAll, onExportFiltered, onResetFilters }) {
 }
 
 export default function AllLeadsPage() {
-  const leads = useLeads();
+  const {
+    leads,
+    createLeadInStore,
+    deleteLeadsFromStore,
+    updateLeadInStore,
+    updateLeadStatuses,
+  } = useLeads();
   const [filters, setFilters] = useState(initialLeadFilters);
   const [selectedIds, setSelectedIds] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
@@ -195,10 +195,10 @@ export default function AllLeadsPage() {
     }
   }
 
-  function saveLead(formData) {
+  async function saveLead(formData) {
     try {
       if (editingLead) {
-        const result = updateLeadInStore(editingLead.id, formData);
+        const result = await updateLeadInStore(editingLead.id, formData);
         if (result.duplicate) {
           showToast(
             "Another lead already uses this email, website, or business identity.",
@@ -212,12 +212,7 @@ export default function AllLeadsPage() {
         return;
       }
 
-      const today = new Date().toISOString().slice(0, 10);
-      const result = createLeadInStore({
-        ...formData,
-        dateAdded: today,
-        lastUpdated: today,
-      });
+      const result = await createLeadInStore(formData);
       if (result.duplicate) {
         showToast(
           "A lead with this email, website, or business identity already exists.",
@@ -235,10 +230,10 @@ export default function AllLeadsPage() {
     }
   }
 
-  function deleteSelectedLeads() {
+  async function deleteSelectedLeads() {
     if (!deleteTarget) return;
     try {
-      const deleted = deleteLeadsFromStore(deleteTarget.ids);
+      const deleted = await deleteLeadsFromStore(deleteTarget.ids);
       setSelectedIds((ids) =>
         ids.filter((id) => !deleteTarget.ids.includes(id)),
       );
@@ -255,9 +250,9 @@ export default function AllLeadsPage() {
     }
   }
 
-  function changeSelectedStatus(status) {
+  async function changeSelectedStatus(status) {
     try {
-      const updated = updateLeadStatuses(selectedIds, status);
+      const updated = await updateLeadStatuses(selectedIds, status);
       showToast(`${updated} lead${updated === 1 ? "" : "s"} updated to ${status}.`);
     } catch (error) {
       showToast(

@@ -8,7 +8,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { leadGenerationData } from "../../data/leadGenerationData.js";
 import ChartCard from "./ChartCard.jsx";
 
 function LeadsTooltip({ active, payload, label }) {
@@ -24,11 +23,43 @@ function LeadsTooltip({ active, payload, label }) {
   );
 }
 
-export default function LeadGenerationChart() {
+function getDailyLeadCounts(leads) {
+  const now = new Date();
+  const today = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setUTCDate(today.getUTCDate() - (6 - index));
+    const key = date.toISOString().slice(0, 10);
+    return {
+      key,
+      day: date.toLocaleDateString(undefined, {
+        weekday: "short",
+        timeZone: "UTC",
+      }),
+      leads: 0,
+    };
+  });
+  const counts = new Map(days.map((day) => [day.key, day]));
+  for (const lead of leads) {
+    const day = counts.get(String(lead.dateAdded ?? "").slice(0, 10));
+    if (day) day.leads += 1;
+  }
+  return days;
+}
+
+export default function LeadGenerationChart({ leads }) {
+  const data = getDailyLeadCounts(leads);
+  const maximum = Math.max(...data.map((item) => item.leads), 1);
+  const scale = Math.ceil(maximum / 4) * 4;
+  const ticks = Array.from({ length: 5 }, (_, index) =>
+    Math.round((scale * index) / 4),
+  );
   return (
     <ChartCard
       title="Lead Generation Overview"
-      subtitle="Lead collection activity over the last 7 days"
+      subtitle="Saved leads by date added over the last 7 days"
       action={
         <span className="rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-500">
           Last 7 days
@@ -38,7 +69,7 @@ export default function LeadGenerationChart() {
       <div className="h-[250px] w-full" aria-label="Leads collected by day">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
-            data={leadGenerationData}
+            data={data}
             margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
           >
             <CartesianGrid
@@ -54,8 +85,8 @@ export default function LeadGenerationChart() {
               tickMargin={12}
             />
             <YAxis
-              domain={[0, 400]}
-              ticks={[0, 100, 200, 300, 400]}
+              domain={[0, scale]}
+              ticks={ticks}
               tick={{ fill: "#94a3b8", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
@@ -73,9 +104,6 @@ export default function LeadGenerationChart() {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-[11px] text-slate-400">
-        Illustrative mock data · not real scraping results
-      </p>
     </ChartCard>
   );
 }

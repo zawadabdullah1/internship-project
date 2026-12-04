@@ -2,26 +2,29 @@
 
 ## Before presenting
 
-1. Install Node.js 22 or newer and start the XAMPP MariaDB service if showing backend health checks.
-2. In one PowerShell terminal, run `Set-Location C:\Users\asus\OneDrive\Desktop\project\frontend`, then `npm ci`, `npm test`, and `npm run dev`.
-3. If demonstrating the backend, create the `leadflow` database and user, copy `backend\.env.example` to `backend\.env`, and set the matching credentials.
-4. In a second terminal, run `Set-Location C:\Users\asus\OneDrive\Desktop\project\backend`, then `npm ci`, `npm test`, and `npm run dev`.
-5. Use fictional sample data and avoid entering real personal/contact information.
-6. For a clean browser demonstration, clear this site's local storage from browser developer tools; this resets local changes, theme preference, and search history.
+1. Install Node.js 22 or newer and start the XAMPP MariaDB service.
+2. Create the `leadflow` database and local DB user, copy `backend\.env.example` to `backend\.env`, and enter the matching credentials.
+3. In a PowerShell terminal, run `Set-Location C:\Users\asus\OneDrive\Desktop\project\backend`, then `npm ci`, `npm test`, `npm run db:migrate`, and `npm run dev`.
+4. In another terminal, run `Set-Location C:\Users\asus\OneDrive\Desktop\project\frontend`, then `npm ci`, `npm test`, and `npm run dev`.
+5. Open `http://localhost:5173/signup`, create an account with a password of at least 12 characters, then sign out and sign back in to demonstrate session handling.
+6. Use fictional sample data and avoid entering real personal/contact information.
+7. Lead data persists in MariaDB. Browser local storage contains only theme/search-history preferences; clearing it does not delete database leads.
 
 ## Suggested 5-minute walkthrough
 
-1. **Dashboard** — show live shared-lead counts and charts; explain sample fixture data.
-2. **Find Leads** — search a sample industry/location and call out that results are simulated and no sites/APIs are contacted.
-3. **All Leads** — add a fictional record, edit it, filter it, export a CSV, then delete the temporary record using the confirmation dialog.
-4. **Lead Enrichment** — choose a pending profile, inspect Available/Missing fields, simulate enrichment, and show that values are labeled mock data.
-5. **Lead Qualification** — inspect the five 20-point criteria, requalify a profile, and show its score/status in All Leads.
-6. **Responsive design** — resize to a phone width; demonstrate navigation and table-local horizontal scrolling.
-7. **Backend status** — show `/api/health` and `/api/health/database` if configured. Explain that lead CRUD APIs, authentication, lead tables/migrations, XLSX import, and real enrichment remain future work; the current frontend still uses localStorage.
+1. **Account flow** — create an account, sign out, sign back in, and show that protected pages redirect to login when signed out.
+2. **Dashboard** — show account-specific totals and charts; a new account starts with no saved leads.
+3. **Find Leads** — search a sample industry/location and call out that results are simulated and no sites/APIs are contacted; add selected results to the account.
+4. **All Leads** — add/edit/filter/export/delete a fictional record, then refresh to demonstrate database persistence.
+5. **Lead Enrichment** — choose a profile, inspect available/missing fields, simulate enrichment, and show the mock-data notice.
+6. **Lead Qualification** — requalify a profile and show the score/status update in the account's All Leads data.
+7. **Account isolation** — optionally create a second account and show it does not see the first account's leads.
+8. **Responsive design** — resize to a phone width; demonstrate navigation and table-local horizontal scrolling.
+9. **Backend status** — show `/api/health` and `/api/health/database`. Database-backed registration and CRUD require the configured MariaDB credentials and completed migration.
 
 ## Screenshots
 
-The following illustrative screenshots were captured from the production preview on 2026-12-04 using fictional sample data:
+The following illustrative screenshots were captured from the production preview on 2026-12-04 using fictional sample data. They predate account authentication and should be recaptured for a final account-flow presentation:
 
 - [Dashboard overview](screenshots/dashboard.png) (desktop, full page).
 - [Find Leads results](screenshots/find-leads.png) (desktop, simulated Dhaka search).

@@ -1,6 +1,8 @@
 import React, { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { GuestOnly, RequireAuth } from "./components/auth/AuthRoutes.jsx";
 import DashboardLayout from "./components/layout/DashboardLayout.jsx";
+import { LeadsProvider } from "./contexts/LeadsContext.jsx";
 
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
 const AllLeadsPage = lazy(() => import("./pages/AllLeadsPage.jsx"));
@@ -8,6 +10,8 @@ const FindLeadsPage = lazy(() => import("./pages/FindLeadsPage.jsx"));
 const EnrichmentPage = lazy(() => import("./pages/EnrichmentPage.jsx"));
 const QualificationPage = lazy(() => import("./pages/QualificationPage.jsx"));
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage.jsx"));
+const LoginPage = lazy(() => import("./pages/auth/LoginPage.jsx"));
+const SignUpPage = lazy(() => import("./pages/auth/SignUpPage.jsx"));
 
 const pages = [
   {
@@ -67,7 +71,33 @@ export default function App() {
       }
     >
       <Routes>
-        <Route element={<DashboardLayout />}>
+        <Route
+          path="/login"
+          element={
+            <GuestOnly>
+              <LoginPage />
+            </GuestOnly>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <GuestOnly>
+              <SignUpPage />
+            </GuestOnly>
+          }
+        />
+        <Route path="/register" element={<Navigate to="/signup" replace />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route
+          element={
+            <RequireAuth>
+              <LeadsProvider>
+                <DashboardLayout />
+              </LeadsProvider>
+            </RequireAuth>
+          }
+        >
           <Route index element={<Navigate to="/dashboard" replace />} />
           {pages.map((page) => (
             <Route
@@ -95,6 +125,7 @@ export default function App() {
           ))}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   );

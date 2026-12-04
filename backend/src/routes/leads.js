@@ -93,22 +93,24 @@ export function createLeadRouter({ poolProvider } = {}) {
 
   router.get("/", async (request, response) => {
     const filters = parseLeadFilters(request.query);
-    response.json(await listLeads(poolProvider(), filters));
+    response.json(await listLeads(poolProvider(), request.user.id, filters));
   });
 
-  router.get("/stats", async (_request, response) => {
-    response.json(await getLeadStats(poolProvider()));
+  router.get("/stats", async (request, response) => {
+    response.json(await getLeadStats(poolProvider(), request.user.id));
   });
 
   router.post("/", async (request, response) => {
     const input = validateLeadInput(request.body);
-    const lead = await createLead(poolProvider(), input);
+    const lead = await createLead(poolProvider(), input, request.user.id);
     response.status(201).json({ data: lead });
   });
 
   router.post("/bulk-delete", async (request, response) => {
     const ids = readIds(request.body?.ids);
-    response.json({ deleted: await deleteLeads(poolProvider(), ids) });
+    response.json({
+      deleted: await deleteLeads(poolProvider(), ids, request.user.id),
+    });
   });
 
   router.patch("/bulk-status", async (request, response) => {
@@ -118,7 +120,12 @@ export function createLeadRouter({ poolProvider } = {}) {
       throw new ApiError(400, "Bulk status must be Qualified, Unqualified, or Pending.");
     }
     response.json({
-      updated: await updateLeadStatuses(poolProvider(), ids, status),
+      updated: await updateLeadStatuses(
+        poolProvider(),
+        ids,
+        status,
+        request.user.id,
+      ),
     });
   });
 
@@ -127,13 +134,18 @@ export function createLeadRouter({ poolProvider } = {}) {
     const pool = poolProvider();
     const results = [];
     for (const id of ids) {
-      const lead = await getLeadById(pool, id);
+      const lead = await getLeadById(pool, id, request.user.id);
       if (!lead) continue;
       const qualification = calculateQualification(lead);
-      const updatedLead = await updateLead(pool, id, {
-        leadScore: qualification.score,
-        status: qualification.status,
-      });
+      const updatedLead = await updateLead(
+        pool,
+        id,
+        request.user.id,
+        {
+          leadScore: qualification.score,
+          status: qualification.status,
+        },
+      );
       results.push({ lead: updatedLead, ...qualification });
     }
     response.json({ updated: results.length, data: results });
@@ -141,7 +153,11 @@ export function createLeadRouter({ poolProvider } = {}) {
 
   router.get("/:id", async (request, response) => {
     validateLeadId(request.params.id);
-    const lead = await getLeadById(poolProvider(), request.params.id);
+    const lead = await getLeadById(
+      poolProvider(),
+      request.params.id,
+      request.user.id,
+    );
     if (!lead) throw new ApiError(404, "Lead not found.");
     response.json({ data: lead });
   });
@@ -149,14 +165,23 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.patch("/:id", async (request, response) => {
     validateLeadId(request.params.id);
     const updates = validateLeadInput(request.body, { partial: true });
-    const updated = await updateLead(poolProvider(), request.params.id, updates);
+    const updated = await updateLead(
+      poolProvider(),
+      request.params.id,
+      request.user.id,
+      updates,
+    );
     if (!updated) throw new ApiError(404, "Lead not found.");
     response.json({ data: updated });
   });
 
   router.delete("/:id", async (request, response) => {
     validateLeadId(request.params.id);
-    const deleted = await deleteLead(poolProvider(), request.params.id);
+    const deleted = await deleteLead(
+      poolProvider(),
+      request.params.id,
+      request.user.id,
+    );
     if (!deleted) throw new ApiError(404, "Lead not found.");
     response.status(204).end();
   });
@@ -164,10 +189,10 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.post("/:id/qualification", async (request, response) => {
     validateLeadId(request.params.id);
     const pool = poolProvider();
-    const lead = await getLeadById(pool, request.params.id);
+    const lead = await getLeadById(pool, request.params.id, request.user.id);
     if (!lead) throw new ApiError(404, "Lead not found.");
     const qualification = calculateQualification(lead);
-    const updated = await updateLead(pool, lead.id, {
+    const updated = await updateLead(pool, lead.id, request.user.id, {
       leadScore: qualification.score,
       status: qualification.status,
     });
@@ -177,10 +202,15 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.post("/:id/enrichment", async (request, response) => {
     validateLeadId(request.params.id);
     const pool = poolProvider();
-    const lead = await getLeadById(pool, request.params.id);
+    const lead = await getLeadById(pool, request.params.id, request.user.id);
     if (!lead) throw new ApiError(404, "Lead not found.");
     const enrichment = simulateEnrichment(lead);
-    const updated = await updateLead(pool, lead.id, enrichment.updates);
+    const updated = await updateLead(
+      pool,
+      lead.id,
+      request.user.id,
+      enrichment.updates,
+    );
     response.json({ data: updated, ...enrichment });
   });
 

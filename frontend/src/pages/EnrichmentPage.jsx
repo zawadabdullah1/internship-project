@@ -13,9 +13,7 @@ import useLeads from "../hooks/useLeads.js";
 import {
   getEnrichmentCategory,
   getEnrichmentLabel,
-  simulateLeadEnrichment,
 } from "../services/leadEnrichmentService.js";
-import { updateLeadInStore } from "../services/leadStore.js";
 
 const PAGE_SIZE = 10;
 
@@ -87,7 +85,7 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function EnrichmentPage() {
-  const leads = useLeads();
+  const { leads, enrichLeadInStore } = useLeads();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState([]);
@@ -161,8 +159,7 @@ export default function EnrichmentPage() {
     setActiveLeadId(lead.id);
     setProgress({ current: 0, total: 1, businessName: lead.businessName });
     try {
-      const result = await simulateLeadEnrichment(lead);
-      saveEnrichment(lead, result);
+      const result = await enrichLeadInStore(lead.id);
       setProfileResult({ leadId: lead.id, updatedFields: result.updatedFields });
       showToast(
         result.updatedFields.length
@@ -196,8 +193,7 @@ export default function EnrichmentPage() {
         businessName: lead.businessName,
       });
       try {
-        const result = await simulateLeadEnrichment(lead);
-        saveEnrichment(lead, result);
+        await enrichLeadInStore(lead.id);
         updated += 1;
       } catch (error) {
         failed += 1;
@@ -243,15 +239,6 @@ export default function EnrichmentPage() {
   function openProfile(lead) {
     setProfileLeadId(lead.id);
     setProfileResult(null);
-  }
-
-  function saveEnrichment(lead, result) {
-    const saved = updateLeadInStore(lead.id, result.updates);
-    if (saved.duplicate || !saved.lead) {
-      throw new Error(
-        "The simulated details conflict with another saved lead and were not applied.",
-      );
-    }
   }
 
   return (

@@ -1,6 +1,6 @@
 # LeadFlow Backend
 
-This folder contains the Node.js/Express API and MariaDB schema for lead management. It supports lead CRUD, filtering, pagination, duplicate protection, bulk status/deletion, qualification, and simulated enrichment. It is not yet connected to the React frontend; the frontend still uses browser localStorage.
+This folder contains the Node.js/Express API and MariaDB schema for account authentication and lead management. The React frontend uses this API for registration, login/logout, session restoration, and account-owned lead workflows.
 
 ## Requirements
 
@@ -36,7 +36,7 @@ npm run db:migrate
 npm run dev
 ```
 
-The migration command creates the `leads` table and indexes in the existing `leadflow` database. It is safe to rerun.
+The migration command creates the `users`, `sessions`, and `leads` tables and account-scoped indexes. It also updates the earlier global lead indexes if present. It is safe to rerun. Old leads without an account owner remain unassigned and are not exposed to newly registered accounts.
 
 ## API
 
@@ -46,18 +46,24 @@ The API listens on `http://localhost:3001` by default.
 | --- | --- | --- |
 | `GET` | `/api/health` | API liveness check. |
 | `GET` | `/api/health/database` | Checks MariaDB with `SELECT 1`. |
-| `GET` | `/api/leads` | Search/filter/sort/paginate leads. |
-| `GET` | `/api/leads/stats` | Dynamic lead status totals. |
-| `GET` | `/api/leads/:id` | Read a lead. |
-| `POST` | `/api/leads` | Create a lead; duplicate keys return HTTP 409. |
-| `PATCH` | `/api/leads/:id` | Validate and update a lead. |
-| `DELETE` | `/api/leads/:id` | Delete a lead. |
-| `POST` | `/api/leads/bulk-delete` | Delete selected IDs. |
-| `PATCH` | `/api/leads/bulk-status` | Set selected leads to Qualified, Unqualified, or Pending. |
-| `POST` | `/api/leads/:id/qualification` | Recalculate a lead's five-rule score. |
-| `POST` | `/api/leads/qualification/bulk` | Recalculate selected leads. |
+| `POST` | `/api/auth/register` | Create an account and start a session. |
+| `POST` | `/api/auth/login` | Verify credentials and start a session. |
+| `POST` | `/api/auth/logout` | Revoke the current session and clear its cookie. |
+| `GET` | `/api/auth/me` | Return the current authenticated account. |
+| `GET` | `/api/leads` | Authenticated search/filter/sort/pagination for the account's leads. |
+| `GET` | `/api/leads/stats` | Authenticated dynamic lead status totals. |
+| `GET` | `/api/leads/:id` | Read an account-owned lead. |
+| `POST` | `/api/leads` | Create an account-owned lead; duplicate keys return HTTP 409. |
+| `PATCH` | `/api/leads/:id` | Validate and update an account-owned lead. |
+| `DELETE` | `/api/leads/:id` | Delete an account-owned lead. |
+| `POST` | `/api/leads/bulk-delete` | Delete selected account-owned IDs. |
+| `PATCH` | `/api/leads/bulk-status` | Set selected account-owned leads to Qualified, Unqualified, or Pending. |
+| `POST` | `/api/leads/:id/qualification` | Recalculate an account-owned lead's five-rule score. |
+| `POST` | `/api/leads/qualification/bulk` | Recalculate selected account-owned leads. |
 | `POST` | `/api/leads/:id/enrichment` | Fill up to three missing fields with clearly simulated `.example` values. |
 
 List filters include `search`, `industry`, `location`, `status`, `minimumScore`, and `maximumScore`; pagination uses `page` and `limit`. Sort fields are `businessName`, `industry`, `location`, `leadScore`, and `dateAdded`; direction is `asc` or `desc`.
 
-This is a local development backend, not a production-ready public service. Authentication, authorization, lead import, CSV export endpoints, additional schema migrations, frontend API integration, and actual external scraping/enrichment still need implementation. The simulated enrichment endpoint does not contact external sites.
+Sessions are opaque random tokens stored only as SHA-256 hashes in MariaDB and sent to the browser in an HttpOnly, SameSite=Lax cookie. Passwords are hashed with Node.js scrypt. Unsafe requests with an Origin header must match `FRONTEND_ORIGIN`; configure HTTPS and `NODE_ENV=production` to enable the Secure cookie flag.
+
+This is a local development backend, not a production-ready public service. Email verification, password recovery, rate limiting, CSV/XLSX import, a server-side CSV export endpoint, audit history, and actual external scraping/enrichment still need implementation. The simulated enrichment endpoint does not contact external sites.

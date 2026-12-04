@@ -3,7 +3,7 @@
 ## Requirements
 
 - Node.js 22 or newer and npm.
-- XAMPP MariaDB for local backend database checks.
+- XAMPP MariaDB for authenticated backend operations and persistent leads.
 - Docker Desktop only for the optional static frontend container.
 
 ## Clean frontend setup on Windows
@@ -18,7 +18,7 @@ npm run build
 npm run dev
 ```
 
-Open the URL Vite prints. The frontend stores lead records in browser localStorage and does not yet call the backend.
+Open the URL Vite prints, normally `http://localhost:5173`. Create an account at `/signup` after the backend and database are running. Lead data is stored in MariaDB; the browser retains only theme and per-account search-history preferences.
 
 To serve the production bundle locally, run from `frontend/`:
 
@@ -49,7 +49,7 @@ Run the migration after creating the database and configuring `backend\.env`. Ch
 
 ## Environment configuration and secrets
 
-Backend settings belong in the ignored `backend/.env`, based on `backend/.env.example`. The frontend has no required environment values. Never add database credentials to `frontend/.env` or `VITE_*` variables; compiled frontend values are public.
+Backend settings belong in the ignored `backend/.env`, based on `backend/.env.example`. The API URL defaults to the current browser host on port 3001. Copy `frontend/.env.example` to `frontend/.env.local` only to override that public API URL. Never add database credentials to `frontend/.env` or `VITE_*` variables; compiled frontend values are public. `FRONTEND_ORIGIN` in `backend/.env` must include the exact frontend origin (a comma-separated allowlist is supported).
 
 ## Docker Compose static hosting
 
@@ -72,4 +72,4 @@ Compose builds only the static React app through Nginx. It does not start the ba
 
 ## Production considerations
 
-For real deployment, use HTTPS, host the API separately, implement authentication and server-side authorization, maintain versioned migrations and backups, and configure CORS and API routing deliberately. Do not use the localStorage demo as a multi-user CRM or store sensitive lead data in it.
+For real deployment, use HTTPS, host the API separately, configure secure cookie/CORS origins, add email verification, password recovery, rate limiting, audit history, tested backups, and production database migrations. Authentication is implemented for local demonstration but has not had an independent security review. Do not treat simulated discovery/enrichment as real external data.

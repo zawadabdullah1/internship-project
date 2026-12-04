@@ -71,9 +71,9 @@ function prepareRecord(lead) {
   };
 }
 
-export async function listLeads(pool, filters = {}) {
-  const conditions = [];
-  const values = [];
+export async function listLeads(pool, ownerId, filters = {}) {
+  const conditions = ["owner_id = ?"];
+  const values = [ownerId];
   const search = String(filters.search ?? "").trim();
   if (search) {
     conditions.push(
@@ -125,24 +125,28 @@ export async function listLeads(pool, filters = {}) {
   };
 }
 
-export async function getLeadById(pool, id) {
-  const [rows] = await pool.execute("SELECT * FROM leads WHERE id = ?", [id]);
+export async function getLeadById(pool, id, ownerId) {
+  const [rows] = await pool.execute(
+    "SELECT * FROM leads WHERE id = ? AND owner_id = ?",
+    [id, ownerId],
+  );
   return rows.length ? mapLead(rows[0]) : null;
 }
 
-export async function createLead(pool, input) {
+export async function createLead(pool, input, ownerId) {
   const record = prepareRecord(input);
   const id = randomUUID();
   const today = new Date().toISOString().slice(0, 10);
   await pool.execute(
     `INSERT INTO leads (
-      id, business_name, business_name_normalized, industry, industry_normalized,
+      id, owner_id, business_name, business_name_normalized, industry, industry_normalized,
       email, email_normalized, phone, website, website_normalized, location,
       location_normalized, description, lead_score, status, enrichment_status,
       enrichment_source, source, social_links, date_added, last_updated
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
+      ownerId,
       record.businessName,
       record.businessNameNormalized,
       record.industry,
@@ -165,11 +169,11 @@ export async function createLead(pool, input) {
       today,
     ],
   );
-  return getLeadById(pool, id);
+  return getLeadById(pool, id, ownerId);
 }
 
-export async function updateLead(pool, id, updates) {
-  const current = await getLeadById(pool, id);
+export async function updateLead(pool, id, ownerId, updates) {
+  const current = await getLeadById(pool, id, ownerId);
   if (!current) return null;
   const record = prepareRecord({ ...current, ...updates });
   await pool.execute(
@@ -179,7 +183,7 @@ export async function updateLead(pool, id, updates) {
       website = ?, website_normalized = ?, location = ?, location_normalized = ?,
       description = ?, lead_score = ?, status = ?, enrichment_status = ?,
       enrichment_source = ?, source = ?, social_links = ?, last_updated = ?
-     WHERE id = ?`,
+     WHERE id = ? AND owner_id = ?`,
     [
       record.businessName,
       record.businessNameNormalized,
@@ -201,39 +205,47 @@ export async function updateLead(pool, id, updates) {
       record.socialLinks,
       new Date().toISOString().slice(0, 10),
       id,
+      ownerId,
     ],
   );
-  return getLeadById(pool, id);
+  return getLeadById(pool, id, ownerId);
 }
 
-export async function deleteLead(pool, id) {
-  const [result] = await pool.execute("DELETE FROM leads WHERE id = ?", [id]);
+export async function deleteLead(pool, id, ownerId) {
+  const [result] = await pool.execute(
+    "DELETE FROM leads WHERE id = ? AND owner_id = ?",
+    [id, ownerId],
+  );
   return result.affectedRows > 0;
 }
 
-export async function deleteLeads(pool, ids) {
-  if (!ids.length) return 0;
-  const [result] = await pool.query("DELETE FROM leads WHERE id IN (?)", [ids]);
-  return result.affectedRows;
-}
-
-export async function updateLeadStatuses(pool, ids, status) {
+export async function deleteLeads(pool, ids, ownerId) {
   if (!ids.length) return 0;
   const [result] = await pool.query(
-    "UPDATE leads SET status = ?, last_updated = ? WHERE id IN (?)",
-    [status, new Date().toISOString().slice(0, 10), ids],
+    "DELETE FROM leads WHERE owner_id = ? AND id IN (?)",
+    [ownerId, ids],
   );
   return result.affectedRows;
 }
 
-export async function getLeadStats(pool) {
+export async function updateLeadStatuses(pool, ids, status, ownerId) {
+  if (!ids.length) return 0;
+  const [result] = await pool.query(
+    "UPDATE leads SET status = ?, last_updated = ? WHERE owner_id = ? AND id IN (?)",
+    [status, new Date().toISOString().slice(0, 10), ownerId, ids],
+  );
+  return result.affectedRows;
+}
+
+export async function getLeadStats(pool, ownerId) {
   const [rows] = await pool.query(
     `SELECT
       COUNT(*) AS total,
       SUM(status = 'Qualified') AS qualified,
       SUM(status = 'Unqualified') AS unqualified,
       SUM(status = 'Pending') AS pending
-     FROM leads`,
+     FROM leads WHERE owner_id = ?`,
+    [ownerId],
   );
   return Object.fromEntries(
     Object.entries(rows[0]).map(([key, value]) => [key, Number(value ?? 0)]),

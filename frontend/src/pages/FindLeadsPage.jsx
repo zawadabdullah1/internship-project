@@ -17,8 +17,8 @@ import SearchHistory from "../components/leads/SearchHistory.jsx";
 import SearchResultsTable from "../components/leads/SearchResultsTable.jsx";
 import { mockDiscoveryLeads } from "../data/mockDiscoveryLeads.js";
 import useLeads from "../hooks/useLeads.js";
+import { useAuth } from "../contexts/AuthContext.jsx";
 import { searchMockLeads } from "../services/leadSearchService.js";
-import { addLeadsToStore } from "../services/leadStore.js";
 import {
   loadSearchHistory,
   saveSearchHistory,
@@ -34,6 +34,30 @@ const initialFilters = {
   minimumScore: 0,
   maximumScore: 100,
 };
+
+function normalizeIdentity(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function isLeadAlreadySaved(candidate, savedLeads) {
+  const email = normalizeIdentity(candidate.email);
+  const website = normalizeIdentity(candidate.website).replace(/\/+$/, "");
+  const name = normalizeIdentity(candidate.businessName);
+  return savedLeads.some((saved) => {
+    const sameEmail = email && normalizeIdentity(saved.email) === email;
+    const sameWebsite =
+      website &&
+      normalizeIdentity(saved.website).replace(/\/+$/, "") === website;
+    const sameBusiness =
+      name &&
+      normalizeIdentity(saved.businessName) === name &&
+      normalizeIdentity(saved.industry) === normalizeIdentity(candidate.industry) &&
+      normalizeIdentity(saved.location) === normalizeIdentity(candidate.location);
+    return Boolean(
+      saved.id === candidate.id || sameEmail || sameWebsite || sameBusiness,
+    );
+  });
+}
 
 function SummaryCard({ title, value, note, icon: Icon, tone }) {
   const toneStyles = {
@@ -94,6 +118,7 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function FindLeadsPage() {
+  const { user } = useAuth();
   const [criteria, setCriteria] = useState(initialSearchCriteria);
   const [results, setResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -102,12 +127,8 @@ export default function FindLeadsPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [selectedLead, setSelectedLead] = useState(null);
   const [toast, setToast] = useState(null);
-  const [history, setHistory] = useState(loadSearchHistory);
-  const savedLeads = useLeads();
-  const savedIds = useMemo(
-    () => new Set(savedLeads.map((lead) => lead.id)),
-    [savedLeads],
-  );
+  const [history, setHistory] = useState(() => loadSearchHistory(user.id));
+  const { leads: savedLeads, addLeadsToStore } = useLeads();
   const qualifiedCount = hasSearched
     ? results.filter((lead) => lead.status === "Qualified").length
     : mockDiscoveryLeads.filter((lead) => lead.status === "Qualified").length;
@@ -161,7 +182,7 @@ export default function FindLeadsPage() {
         criteria: searchCriteria,
       };
       const updatedHistory = [historyItem, ...history].slice(0, 8);
-      saveSearchHistory(updatedHistory);
+      saveSearchHistory(updatedHistory, user.id);
       setHistory(updatedHistory);
       setToast({
         type: "success",
@@ -179,13 +200,13 @@ export default function FindLeadsPage() {
     }
   }
 
-  function addToAllLeads(leads) {
+  async function addToAllLeads(leads) {
     if (!leads.length) {
       setToast({ type: "error", message: "Select at least one lead first." });
       return;
     }
     try {
-      const { added, duplicates } = addLeadsToStore(leads);
+      const { added, duplicates } = await addLeadsToStore(leads);
       const message =
         added === 0
           ? `${duplicates} selected ${
@@ -384,7 +405,9 @@ export default function FindLeadsPage() {
         lead={selectedLead}
         onClose={() => setSelectedLead(null)}
         onAddToAllLeads={(lead) => addToAllLeads([lead])}
-        isSaved={selectedLead ? savedIds.has(selectedLead.id) : false}
+        isSaved={
+          selectedLead ? isLeadAlreadySaved(selectedLead, savedLeads) : false
+        }
       />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </section>

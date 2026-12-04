@@ -2,22 +2,24 @@
 
 ## Implemented architecture
 
-This repository is a monorepo with distinct `frontend/` and `backend/` applications. The React frontend is built with Vite; `frontend/src/main.jsx` mounts `App` inside React Router's `BrowserRouter`. Its dashboard layout renders the shared sidebar, navbar, and nested route outlet. Frontend services contain mock operations and browser storage access; data files hold illustrative sample records.
+This repository is a monorepo with distinct `frontend/` and `backend/` applications. The React frontend is built with Vite; `frontend/src/main.jsx` mounts `App` inside React Router's `BrowserRouter` and the authentication provider. Login and sign-up pages use the backend session API. Protected dashboard routes load and mutate account-owned leads through the authenticated API client.
 
-The Node.js/Express backend is under `backend/`. It provides a MariaDB-backed leads API for CRUD, list filters, bulk updates, qualification, and simulated enrichment. The frontend lead workflows do not call it yet.
+The Node.js/Express backend is under `backend/`. It provides account registration, login/logout, session restoration, and a MariaDB-backed leads API for CRUD, list filters, bulk updates, qualification, and simulated enrichment. Every lead query is scoped to the authenticated account.
 
 ```text
 project/
   frontend/
     React 18 + React Router 7 + Vite + Tailwind CSS
-    lead search/enrichment/qualification demo services
-    localStorage-backed lead store and search history
+    cookie-based auth provider and protected routes
+    account-scoped lead API context
+    localStorage-backed theme and per-account search history
     Nginx static container files
   backend/
     Node.js + Express
     mysql2 connection pool -> local XAMPP MariaDB
-    lead CRUD, filtering, bulk updates, qualification, simulated enrichment
-    initial schema migration -> leads table and duplicate indexes
+    scrypt password hashes and opaque HttpOnly session cookies
+    account-owned lead CRUD, filtering, bulk updates, qualification, simulated enrichment
+    schema migration -> users, sessions, leads, and account-scoped duplicate indexes
     GET /api/health and GET /api/health/database
   docs/
   compose.yaml -> optional frontend-only container
@@ -40,11 +42,13 @@ Frontend dependencies are recorded in `frontend/package.json` and `frontend/pack
 
 ## Lead data design
 
-The initial MariaDB schema is defined in `backend/database/schema.sql` and applied with `npm run db:migrate` from `backend/`. The backend stores lead records in the `leads` table with normalized email, website, and business identity columns for duplicate protection. The React frontend's shared collection still remains in browser localStorage at `leadflow.allLeads.v1`; the frontend has not been switched to the API. Its records are JSON objects with fields such as:
+The MariaDB schema is defined in `backend/database/schema.sql` and applied with `npm run db:migrate` from `backend/`. The `users` table stores account identity and a scrypt password hash. The `sessions` table stores SHA-256 hashes of random session tokens and their expiry. Browser cookies are HttpOnly, SameSite=Lax, scoped to `/api`, and Secure when `NODE_ENV=production`.
+
+The `leads` table stores normalized email, website, and business identity columns for duplicate protection, plus an `owner_id` foreign key. Authenticated repository methods always include the current user's ID in reads, updates, and deletes. The frontend loads data through `LeadsProvider` and does not persist lead records in browser storage. The stable API lead shape includes:
 
 | Field | Purpose |
 | --- | --- |
-| `id` | Stable frontend record identifier |
+| `id` | Stable backend record identifier |
 | `businessName`, `industry`, `location` | Business profile and filters |
 | `email`, `phone`, `website`, `socialLinks` | Optional contact/profile information |
 | `leadScore`, `status` | Qualification score and existing workflow status |
@@ -53,13 +57,13 @@ The initial MariaDB schema is defined in `backend/database/schema.sql` and appli
 | `dateAdded`, `lastUpdated` | ISO-like date strings |
 | `hasEmail`, `hasPhone`, `hasWebsite`, `hasSocialMedia` | Convenience flags used by discovery UI |
 
-Find Leads history is a separate JSON array in localStorage at `leadflow.searchHistory.v1`. The selected bright/dark appearance is stored at `leadflow.theme.v1`. These browser preferences and records are not shared between users, access-controlled, backed up, or suitable for production personal data.
+Find Leads search history is stored under a per-account localStorage key; the selected bright/dark appearance remains in `leadflow.theme.v1`. These are browser preferences, not server-side records. Older lead records saved by the prior localStorage-only version are not imported automatically. Existing unowned DB records are not exposed to any new account.
 
 ## Scoring and duplicate handling
 
 The mock qualification service awards 20 points each for valid email syntax, a valid HTTP(S)-style website hostname, complete profile (business name, industry, location, and description), a supported industry other than `Other`, and a non-empty phone field. It maps 80-100 to High Potential / Qualified, 50-79 to Medium Potential / Pending, and 0-49 to Low Potential / Unqualified.
 
-The frontend store prevents duplicate creates using normalized email, website, or business name + industry + location. The backend migration adds unique indexes for these same identity checks so concurrent API creates are rejected by MariaDB.
+The backend prevents duplicate creates per account using normalized email, website, or business name + industry + location. Database unique indexes enforce these checks even for concurrent requests.
 
 ## Implemented API endpoints
 
@@ -69,30 +73,33 @@ The backend currently provides:
 | --- | --- | --- |
 | `GET` | `/api/health` | Confirms that the API process responds. |
 | `GET` | `/api/health/database` | Runs `SELECT 1` using the configured MariaDB connection pool. |
-| `GET` | `/api/leads` | Search, filter, sort, and paginate lead records. |
-| `GET` | `/api/leads/stats` | Return dynamic counts for qualified, unqualified, and pending leads. |
-| `GET` | `/api/leads/:id` | Read a lead profile. |
-| `POST` | `/api/leads` | Create a lead with validation and duplicate-conflict handling. |
-| `PATCH` | `/api/leads/:id` | Update a lead. |
-| `DELETE` | `/api/leads/:id` | Delete a lead. |
-| `POST` | `/api/leads/bulk-delete` | Delete selected leads. |
-| `PATCH` | `/api/leads/bulk-status` | Update selected lead statuses. |
+| `POST` | `/api/auth/register` | Create a user account and issue a session cookie. |
+| `POST` | `/api/auth/login` | Verify credentials and issue a session cookie. |
+| `POST` | `/api/auth/logout` | Revoke the current session and clear the cookie. |
+| `GET` | `/api/auth/me` | Restore the current authenticated account. |
+| `GET` | `/api/leads` | Authenticated search, filter, sort, and pagination scoped to the owner. |
+| `GET` | `/api/leads/stats` | Return dynamic status totals for the current account. |
+| `GET` | `/api/leads/:id` | Read an account-owned lead profile. |
+| `POST` | `/api/leads` | Create a lead for the authenticated account. |
+| `PATCH` | `/api/leads/:id` | Update an account-owned lead. |
+| `DELETE` | `/api/leads/:id` | Delete an account-owned lead. |
+| `POST` | `/api/leads/bulk-delete` | Delete selected account-owned leads. |
+| `PATCH` | `/api/leads/bulk-status` | Update status for selected account-owned leads. |
 | `POST` | `/api/leads/:id/qualification` | Recalculate and persist one lead's score. |
 | `POST` | `/api/leads/qualification/bulk` | Recalculate selected lead scores. |
-| `POST` | `/api/leads/:id/enrichment` | Fill up to three missing fields with simulated `.example` values. |
+| `POST` | `/api/leads/:id/enrichment` | Fill missing fields with simulated `.example` values. |
 
-The frontend still uses localStorage and its existing mock services, so it is not yet calling these backend endpoints. Authentication, authorization, imports, and CSV export endpoints are not implemented.
+The frontend uses `VITE_API_URL` (defaulting to the current browser hostname on port 3001) with credentialed requests. Configure `FRONTEND_ORIGIN` to the allowed browser origin or comma-separated origins. Unsafe requests with an Origin header outside that allowlist are rejected.
 
-Suggested future REST surface:
+Not implemented:
 
 | Method | Suggested path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/auth/login` | Authenticate a user after a user model and access controls are implemented. |
 | `POST` | `/api/imports` | Upload and validate CSV/XLSX data. |
 | `GET` | `/api/leads/export` | Export selected or filtered server-side records. |
 
-Before public deployment, add authentication and authorization, rate limiting, audit history, and an API error contract; then connect the frontend to the backend.
+Email verification, password recovery, rate limiting, audit history, and end-to-end MariaDB integration tests are also outstanding. The current authentication is suitable for local demonstration, not yet a production security review.
 
 ## Deployment architecture
 
-From `frontend/`, `npm run build` emits `frontend/dist/`. The frontend Dockerfile copies that output into an Nginx image; `frontend/nginx.conf` falls back to `index.html` for React Router routes. Root `compose.yaml` currently builds only the frontend. Run the backend locally from `backend/`; no backend container or API proxy is configured.
+From `frontend/`, `npm run build` emits `frontend/dist/`. The frontend Dockerfile copies that output into an Nginx image; `frontend/nginx.conf` falls back to `index.html` for React Router routes. Root `compose.yaml` currently builds only the frontend. The backend and MariaDB must be run/configured separately; no backend container or API proxy is configured.

@@ -14,7 +14,6 @@ import {
   calculateLeadQualification,
   getQualificationCategory,
 } from "../services/leadQualificationService.js";
-import { updateLeadQualifications } from "../services/leadStore.js";
 
 const PAGE_SIZE = 10;
 
@@ -103,7 +102,7 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function QualificationPage() {
-  const leads = useLeads();
+  const { leads, updateLeadQualifications } = useLeads();
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [industryFilter, setIndustryFilter] = useState("");
@@ -202,8 +201,8 @@ export default function QualificationPage() {
     toastTimer.current = window.setTimeout(() => setToast(null), 4200);
   }
 
-  function saveQualifications(items) {
-    const updated = updateLeadQualifications(
+  async function saveQualifications(items) {
+    const updated = await updateLeadQualifications(
       items.map((item) => ({
         id: item.id,
         leadScore: item.qualification.score,
@@ -225,7 +224,7 @@ export default function QualificationPage() {
     try {
       await new Promise((resolve) => window.setTimeout(resolve, 450));
       const qualification = calculateLeadQualification(lead);
-      saveQualifications([{ ...lead, qualification }]);
+      await saveQualifications([{ ...lead, qualification }]);
       showToast(
         `${lead.businessName} requalified: ${qualification.score}/100 · ${qualification.category}.`,
       );
@@ -254,7 +253,7 @@ export default function QualificationPage() {
         });
         await new Promise((resolve) => window.setTimeout(resolve, 350));
       }
-      const updated = saveQualifications(items);
+      const updated = await saveQualifications(items);
       setSelectedIds([]);
       setProfileLeadId(null);
       showToast(

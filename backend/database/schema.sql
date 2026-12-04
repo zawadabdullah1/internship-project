@@ -1,5 +1,26 @@
+CREATE TABLE IF NOT EXISTS users (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash CHAR(64) NOT NULL PRIMARY KEY,
+  user_id CHAR(36) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_sessions_user_expiry (user_id, expires_at),
+  CONSTRAINT fk_sessions_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS leads (
   id VARCHAR(64) NOT NULL PRIMARY KEY,
+  owner_id CHAR(36) NULL,
   business_name VARCHAR(200) NOT NULL,
   business_name_normalized VARCHAR(200) NOT NULL,
   industry VARCHAR(120) NOT NULL,
@@ -22,15 +43,19 @@ CREATE TABLE IF NOT EXISTS leads (
   last_updated DATE NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_leads_email (email_normalized),
-  UNIQUE KEY uq_leads_website (website_normalized),
-  UNIQUE KEY uq_leads_business_identity (
+  UNIQUE KEY uq_leads_owner_email (owner_id, email_normalized),
+  UNIQUE KEY uq_leads_owner_website (owner_id, website_normalized),
+  UNIQUE KEY uq_leads_owner_business_identity (
+    owner_id,
     business_name_normalized,
     industry_normalized,
     location_normalized
   ),
+  KEY idx_leads_owner_created (owner_id, date_added),
   KEY idx_leads_status (status),
   KEY idx_leads_industry (industry),
   KEY idx_leads_location (location),
-  CONSTRAINT chk_leads_score CHECK (lead_score <= 100)
+  CONSTRAINT chk_leads_score CHECK (lead_score <= 100),
+  CONSTRAINT fk_leads_owner FOREIGN KEY (owner_id)
+    REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

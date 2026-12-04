@@ -1,7 +1,9 @@
-const STORAGE_KEY = "leadflow.searchHistory.v1";
+function storageKey(userId) {
+  return `leadflow.searchHistory.v1.${userId}`;
+}
 
-export function loadSearchHistory() {
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+export function loadSearchHistory(userId) {
+  const stored = window.localStorage.getItem(storageKey(userId));
   if (!stored) return [];
 
   try {
@@ -17,6 +19,6 @@ export function loadSearchHistory() {
   }
 }
 
-export function saveSearchHistory(history) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+export function saveSearchHistory(history, userId) {
+  window.localStorage.setItem(storageKey(userId), JSON.stringify(history));
 }

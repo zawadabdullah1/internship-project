@@ -10,7 +10,11 @@ function readPort(name, fallback) {
 
 export const config = Object.freeze({
   port: readPort("PORT", 3001),
-  frontendOrigin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5173",
+  frontendOrigins: (process.env.FRONTEND_ORIGIN ??
+    "http://localhost:5173,http://127.0.0.1:4174")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   database: Object.freeze({
     host: process.env.DB_HOST ?? "localhost",
     port: readPort("DB_PORT", 3306),

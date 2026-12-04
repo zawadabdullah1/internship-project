@@ -8,9 +8,11 @@ import QualificationChart from "../components/dashboard/QualificationChart.jsx";
 import RecentActivities from "../components/dashboard/RecentActivities.jsx";
 import { dashboardStats } from "../data/dashboardStats.js";
 import useLeads from "../hooks/useLeads.js";
+import { useAuth } from "../contexts/AuthContext.jsx";
 
 export default function DashboardPage() {
-  const leads = useLeads();
+  const { leads } = useLeads();
+  const { user } = useAuth();
   const today = new Date().toISOString().slice(0, 10);
   const liveStats = [
     leads.length,
@@ -30,7 +32,7 @@ export default function DashboardPage() {
             id="dashboard-heading"
             className="mt-2 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl"
           >
-            Good morning, Jordan
+            Good morning, {user?.name?.split(" ")[0] ?? "there"}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             Here&apos;s what&apos;s happening with your leads today.
@@ -38,7 +40,9 @@ export default function DashboardPage() {
         </div>
         <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm shadow-slate-900/[0.02]">
           <CalendarDays size={15} className="text-slate-400" />
-          November 20, 2026
+          {new Intl.DateTimeFormat(undefined, {
+            dateStyle: "long",
+          }).format(new Date())}
         </div>
       </div>
 
@@ -58,26 +62,26 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-5">
         <div className="xl:col-span-3">
-          <LeadGenerationChart />
+          <LeadGenerationChart leads={leads} />
         </div>
         <div className="xl:col-span-2">
-          <IndustryChart />
+          <IndustryChart leads={leads} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
-          <RecentLeads />
+          <RecentLeads leads={leads} />
         </div>
-        <QualificationChart />
+        <QualificationChart leads={leads} />
       </div>
 
-      <RecentActivities />
+      <RecentActivities leads={leads} />
 
       <p className="flex items-center gap-1.5 px-1 text-[11px] text-slate-400">
         <Activity size={13} />
-        All dashboard figures and business records are illustrative mock data,
-        not real scraping results.
+        Lead metrics reflect your account data. Find Leads and enrichment use
+        simulated demo data, not live external sources.
       </p>
     </section>
   );

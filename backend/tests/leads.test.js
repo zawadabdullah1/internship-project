@@ -18,8 +18,14 @@ async function withServer(app, run) {
   }
 }
 
+const authenticateTestUser = (request, _response, next) => {
+  request.user = { id: "test-user" };
+  next();
+};
+
 test("lead API validates payloads before requesting a database connection", async () => {
   const app = createApp({
+    authenticate: authenticateTestUser,
     poolProvider() {
       throw new Error("Database should not be requested for invalid input.");
     },
@@ -52,7 +58,10 @@ test("lead API translates a database uniqueness conflict into HTTP 409", async (
       });
     },
   };
-  const app = createApp({ poolProvider: () => pool });
+  const app = createApp({
+    poolProvider: () => pool,
+    authenticate: authenticateTestUser,
+  });
 
   await withServer(app, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/leads`, {

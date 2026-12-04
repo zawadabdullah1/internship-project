@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Eye, Search, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { recentLeads } from "../../data/recentLeads.js";
 
 const statusStyles = {
   Qualified: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
   Enriched: "bg-blue-50 text-blue-700 ring-blue-600/15",
   New: "bg-violet-50 text-violet-700 ring-violet-600/15",
   Review: "bg-amber-50 text-amber-700 ring-amber-600/15",
+  Pending: "bg-amber-50 text-amber-700 ring-amber-600/15",
+  Unqualified: "bg-rose-50 text-rose-700 ring-rose-600/15",
 };
 
 function LeadDetailsDialog({ lead, onClose }) {
@@ -42,7 +43,7 @@ function LeadDetailsDialog({ lead, onClose }) {
               id="lead-details-title"
               className="mt-1 text-lg font-semibold text-slate-900"
             >
-              {lead.name}
+              {lead.businessName}
             </h3>
           </div>
           <button
@@ -59,7 +60,7 @@ function LeadDetailsDialog({ lead, onClose }) {
             ["Industry", lead.industry],
             ["Location", lead.location],
             ["Email", lead.email],
-            ["Lead score", `${lead.score} / 100`],
+            ["Lead score", `${lead.leadScore} / 100`],
             ["Status", lead.status],
             ["Date added", lead.dateAdded],
           ].map(([label, value]) => (
@@ -74,34 +75,40 @@ function LeadDetailsDialog({ lead, onClose }) {
           ))}
         </dl>
         <p className="mt-5 border-t border-slate-100 pt-4 text-[11px] text-slate-400">
-          Fictional sample record for demonstration only.
+          Saved in your private workspace.
         </p>
       </section>
     </div>
   );
 }
 
-export default function RecentLeads() {
+export default function RecentLeads({ leads }) {
   const [query, setQuery] = useState("");
   const [selectedLead, setSelectedLead] = useState(null);
   const filteredLeads = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
-    if (!searchTerm) return recentLeads;
-
-    return recentLeads.filter((lead) =>
+    return leads.filter((lead) =>
       [
-        lead.name,
+        lead.businessName,
         lead.industry,
         lead.location,
         lead.email,
         lead.status,
+        lead.leadScore,
         lead.id,
       ]
         .join(" ")
         .toLowerCase()
         .includes(searchTerm),
     );
-  }, [query]);
+  }, [leads, query]);
+  const recentLeads = [...filteredLeads]
+    .sort((left, right) =>
+      String(right.lastUpdated ?? right.dateAdded).localeCompare(
+        String(left.lastUpdated ?? left.dateAdded),
+      ),
+    )
+    .slice(0, 8);
 
   return (
     <>
@@ -164,14 +171,14 @@ export default function RecentLeads() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredLeads.map((lead) => (
+              {recentLeads.map((lead) => (
                 <tr
                   key={lead.id}
                   className="transition-colors hover:bg-slate-50/70"
                 >
                   <td className="whitespace-nowrap py-3.5 pl-6 pr-4">
                     <span className="block text-xs font-semibold text-slate-800">
-                      {lead.name}
+                      {lead.businessName}
                     </span>
                     <span className="mt-1 block text-[10px] text-slate-400">
                       {lead.id}
@@ -189,18 +196,18 @@ export default function RecentLeads() {
                   <td className="whitespace-nowrap px-4 py-3.5">
                     <div className="flex items-center gap-2">
                       <span className="w-6 text-xs font-semibold tabular-nums text-slate-700">
-                        {lead.score}
+                        {lead.leadScore}
                       </span>
                       <span className="h-1.5 w-12 overflow-hidden rounded-full bg-slate-100">
                         <span
                           className={`block h-full rounded-full ${
-                            lead.score >= 80
+                            lead.leadScore >= 80
                               ? "bg-emerald-500"
-                              : lead.score >= 65
+                              : lead.leadScore >= 50
                                 ? "bg-amber-400"
                                 : "bg-slate-400"
                           }`}
-                          style={{ width: `${lead.score}%` }}
+                          style={{ width: `${lead.leadScore}%` }}
                         />
                       </span>
                     </div>
@@ -222,8 +229,8 @@ export default function RecentLeads() {
                     <button
                       type="button"
                       onClick={() => setSelectedLead(lead)}
-                      aria-label={`View details for ${lead.name}`}
-                      title={`View details for ${lead.name}`}
+                      aria-label={`View details for ${lead.businessName}`}
+                      title={`View details for ${lead.businessName}`}
                       className="rounded-md p-1.5 text-slate-400 transition hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     >
                       <Eye size={16} />
@@ -231,13 +238,15 @@ export default function RecentLeads() {
                   </td>
                 </tr>
               ))}
-              {filteredLeads.length === 0 && (
+              {recentLeads.length === 0 && (
                 <tr>
                   <td
                     colSpan={8}
                     className="px-6 py-10 text-center text-sm text-slate-500"
                   >
-                    No leads match “{query}”. Try another search.
+                    {query
+                      ? `No leads match “${query}”. Try another search.`
+                      : "No leads saved yet."}
                   </td>
                 </tr>
               )}
@@ -246,11 +255,9 @@ export default function RecentLeads() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 sm:px-6">
           <p className="text-[11px] text-slate-400">
-            Showing {filteredLeads.length} of {recentLeads.length} sample leads
+            Showing {recentLeads.length} of {leads.length} saved leads
           </p>
-          <p className="text-[11px] text-slate-400">
-            Illustrative mock data · not real scraping results
-          </p>
+          <p className="text-[11px] text-slate-400">Private to your account</p>
         </div>
       </section>
 

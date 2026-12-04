@@ -12,7 +12,7 @@
 
 - B2B lead acquisition problem and motivation.
 - Project objectives and separate frontend/backend scope.
-- Constraints: backend has lead APIs and an initial MariaDB schema, but authentication, file imports, frontend/API integration, and live scraping are not implemented.
+- Constraints: authentication and account-scoped lead APIs are implemented but real MariaDB operation has not been verified in this environment; file imports, password recovery, and live scraping are not implemented.
 - Internship organization and responsibilities (fill in verified details).
 
 ## Chapter 2: Background and Requirements
@@ -25,18 +25,18 @@
 
 - Use cases and navigation map.
 - Component and service architecture (see `architecture.md`).
-- Lead data model and browser localStorage design.
+- User/session/lead data model and account isolation.
 - Qualification rule table and category thresholds.
 - Mock search/enrichment data flow.
-- Proposed future API/database architecture, clearly separated from implemented behavior.
+- Implemented authentication/API/database architecture and clearly labeled future extensions.
 
 ## Chapter 4: Implementation
 
 - React/Vite/React Router/Tailwind implementation.
 - Responsive dashboard layout and pages.
-- Shared lead-store operations, duplicate handling, and persistence.
+- Authenticated API operations, account-scoped duplicate handling, and MariaDB persistence.
 - CSV import/export status: CSV export is implemented; CSV/XLSX import is not.
-- Mock-only search, enrichment, and qualification flows.
+- Simulated Find Leads/enrichment flows and backend qualification.
 - Deployment configuration: Vite static build and prepared Nginx Docker files.
 
 ## Chapter 5: Testing and Results
@@ -60,7 +60,7 @@
 ## Chapter 7: Conclusion and Future Work
 
 - Delivered frontend outcomes and learning.
-- Authentication, CSV/XLSX import and cleaning, frontend/API integration, audit logs, real-source enrichment, and end-to-end integration tests as future work.
+- Email verification, password recovery, rate limiting, CSV/XLSX import and cleaning, audit logs, real-source enrichment, and end-to-end tests against configured MariaDB as future work.
 
 ## Appendices
 
@@ -74,7 +74,7 @@
 | Check | Command/route | Result | Evidence/date |
 | --- | --- | --- | --- |
 | Frontend unit/service tests | `npm test` from `frontend/` | Fill from actual run | Attach terminal output |
-| Backend health tests | `npm test` from `backend/` | Fill from actual run | Attach terminal output |
+| Backend authentication/lead API tests | `npm test` from `backend/` | Fill from actual run | Attach terminal output |
 | Frontend production build | `npm run build` from `frontend/` | Fill from actual run | Attach terminal output |
 | Browser feature checklist | routes listed in `testing-and-qa.md` | Fill from actual run | Record browser/version |
 | Docker deployment | `docker compose up --build -d` | Not verified until Docker run | Record host and date |

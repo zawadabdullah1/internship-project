@@ -1,69 +1,53 @@
 import React from "react";
-import {
-  ArrowDownToLine,
-  Building2,
-  Check,
-  Sparkles,
-  Target,
-  Users,
-} from "lucide-react";
-import { recentActivities } from "../../data/recentActivities.js";
+import { Building2 } from "lucide-react";
 import ChartCard from "./ChartCard.jsx";
 
-const activityIcons = {
-  collected: { icon: Users, tone: "bg-blue-50 text-blue-600" },
-  enriched: { icon: Sparkles, tone: "bg-violet-50 text-violet-600" },
-  qualified: { icon: Target, tone: "bg-emerald-50 text-emerald-600" },
-  exported: { icon: ArrowDownToLine, tone: "bg-amber-50 text-amber-600" },
-  added: { icon: Building2, tone: "bg-sky-50 text-sky-600" },
-};
+export default function RecentActivities({ leads }) {
+  const recentLeads = [...leads]
+    .sort((left, right) =>
+      String(right.lastUpdated ?? right.dateAdded).localeCompare(
+        String(left.lastUpdated ?? left.dateAdded),
+      ),
+    )
+    .slice(0, 6);
 
-export default function RecentActivities() {
   return (
     <ChartCard
-      title="Recent Activities"
-      subtitle="A snapshot of what has been happening in your workspace"
+      title="Recently Updated Profiles"
+      subtitle="Latest lead records in your private workspace"
       action={
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700">
-          <span className="size-1.5 rounded-full bg-emerald-500" />
-          All systems normal
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-600">
+          Account data
         </span>
       }
       contentClassName="grid gap-x-8 sm:grid-cols-2"
     >
-      {recentActivities.map((activity) => {
-        const { icon: Icon, tone } =
-          activityIcons[activity.type] ?? activityIcons.added;
-        return (
-          <article
-            key={activity.id}
-            className="flex min-w-0 gap-3 border-b border-slate-100 py-3.5 first:pt-0 last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0"
-          >
-            <span
-              className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${tone}`}
-            >
-              <Icon size={16} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="text-xs font-semibold text-slate-800">
-                  {activity.title}
-                </p>
-                <span className="inline-flex items-center gap-1 text-[9px] font-medium text-emerald-600">
-                  <Check size={11} />
-                  {activity.status}
-                </span>
-              </div>
-              <p className="mt-1 truncate text-[11px] text-slate-500">
-                {activity.detail}
-              </p>
-              <p className="mt-1.5 text-[10px] text-slate-400">
-                {activity.time}
-              </p>
-            </div>
-          </article>
-        );
-      })}
+      {recentLeads.map((lead) => (
+        <article
+          key={lead.id}
+          className="flex min-w-0 gap-3 border-b border-slate-100 py-3.5 first:pt-0 last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0"
+        >
+          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
+            <Building2 size={16} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-slate-800">
+              {lead.businessName}
+            </p>
+            <p className="mt-1 truncate text-[11px] text-slate-500">
+              {lead.industry || "Industry not specified"} · {lead.status}
+            </p>
+            <p className="mt-1.5 text-[10px] text-slate-400">
+              Last updated {lead.lastUpdated || lead.dateAdded || "unknown"}
+            </p>
+          </div>
+        </article>
+      ))}
+      {!recentLeads.length && (
+        <p className="text-sm text-slate-500">
+          Lead updates will appear here after you add records.
+        </p>
+      )}
     </ChartCard>
   );
 }

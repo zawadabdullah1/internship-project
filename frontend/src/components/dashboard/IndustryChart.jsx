@@ -6,8 +6,18 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import { industryDistribution } from "../../data/industryDistribution.js";
 import ChartCard from "./ChartCard.jsx";
+
+const colors = [
+  "#2563eb",
+  "#8b5cf6",
+  "#14b8a6",
+  "#f59e0b",
+  "#ec4899",
+  "#64748b",
+  "#06b6d4",
+  "#84cc16",
+];
 
 function IndustryTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -23,7 +33,19 @@ function IndustryTooltip({ active, payload }) {
   );
 }
 
-export default function IndustryChart() {
+export default function IndustryChart({ leads }) {
+  const counts = leads.reduce((result, lead) => {
+    if (lead.industry) result.set(lead.industry, (result.get(lead.industry) ?? 0) + 1);
+    return result;
+  }, new Map());
+  const industryDistribution = [...counts.entries()]
+    .map(([name, value], index) => ({
+      name,
+      value,
+      color: colors[index % colors.length],
+    }))
+    .sort((left, right) => right.value - left.value);
+
   return (
     <ChartCard
       title="Leads by Industry"
@@ -31,24 +53,30 @@ export default function IndustryChart() {
       contentClassName="flex flex-col"
     >
       <div className="h-[190px] w-full" aria-label="Lead distribution by industry">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={industryDistribution}
-              dataKey="value"
-              nameKey="name"
-              innerRadius={51}
-              outerRadius={78}
-              paddingAngle={2}
-              stroke="none"
-            >
-              {industryDistribution.map((item) => (
-                <Cell key={item.name} fill={item.color} />
-              ))}
-            </Pie>
-            <Tooltip content={<IndustryTooltip />} />
-          </PieChart>
-        </ResponsiveContainer>
+        {industryDistribution.length ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={industryDistribution}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={51}
+                outerRadius={78}
+                paddingAngle={2}
+                stroke="none"
+              >
+                {industryDistribution.map((item) => (
+                  <Cell key={item.name} fill={item.color} />
+                ))}
+              </Pie>
+              <Tooltip content={<IndustryTooltip />} />
+            </PieChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-slate-400">
+            Add leads to see industry breakdown.
+          </div>
+        )}
       </div>
       <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2">
         {industryDistribution.map((item) => (
@@ -67,9 +95,6 @@ export default function IndustryChart() {
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[11px] text-slate-400">
-        Illustrative mock data
-      </p>
     </ChartCard>
   );
 }

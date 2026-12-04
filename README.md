@@ -1,6 +1,6 @@
 # LeadFlow
 
-LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. The React frontend demonstrates B2B lead generation, lead management, enrichment, and qualification using fictional sample data. The Node.js/Express backend provides MariaDB-backed lead CRUD, filtering, bulk updates, qualification, and simulated enrichment APIs. The frontend is not yet connected to those APIs.
+LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. The React frontend provides account sign-up/sign-in, protected dashboard pages, and lead management. The Node.js/Express backend stores accounts, sessions, and account-owned leads in MariaDB. Find Leads and enrichment remain clearly labeled simulations; no external scraping is performed.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ npm test
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally `http://localhost:5173`). Stop the development server with `Ctrl+C`.
+Open `http://localhost:5173/signup` to create an account or `http://localhost:5173/login` to sign in. Use one hostname consistently for the frontend and API; the backend defaults allow Vite at `localhost:5173` and the existing preview at `127.0.0.1:4174`. Stop the development server with `Ctrl+C`.
 
 To build or preview the production frontend, run these from `frontend/`:
 
@@ -49,16 +49,18 @@ npm run dev
 
 The backend health endpoints are `http://localhost:3001/api/health` and `http://localhost:3001/api/health/database`. See [`backend/README.md`](backend/README.md) for all API routes.
 
+The API uses an HttpOnly session cookie. Passwords are hashed by the backend, protected lead requests require a valid session, and each account can access only its own records. Registration is open for this internship demo; email verification and password recovery are not configured.
+
 ## Included frontend features
 
-- Dashboard with shared lead totals and charts.
+- Dashboard with account-specific lead totals and charts.
 - Find Leads with fictional sample records, simulated search, search history, filters, and CSV export.
 - All Leads with add/edit/delete, filters, pagination, bulk updates, and CSV export.
 - Lead Enrichment with simulated, fictional data and persistent shared lead updates.
 - Lead Qualification with a transparent 100-point sample score and shared status updates.
-- Responsive navigation and dashboard layout with bright and dark themes.
+- Responsive navigation, bright/dark themes, account creation, sign-in, and sign-out.
 
-Lead records are stored in browser `localStorage` under `leadflow.allLeads.v1`; Find Leads search history uses `leadflow.searchHistory.v1`; the selected theme uses `leadflow.theme.v1`. The frontend is not yet connected to the backend for lead data.
+Lead records are stored in MariaDB and scoped to the signed-in account. Find Leads search history and the selected theme remain in browser `localStorage`; search history is keyed per account. Existing records from earlier localStorage-only versions are not imported automatically.
 
 ## Folder structure
 
@@ -90,7 +92,7 @@ Docker was unavailable in the implementation environment, so the Docker build, h
 
 ## Configuration and secrets
 
-The backend reads its local database settings from `backend/.env`; start from `backend/.env.example`. The frontend has no required environment variables. Never put database credentials in frontend `VITE_*` variables because Vite embeds those values into public browser assets.
+The backend reads its local database settings from `backend/.env`; start from `backend/.env.example`. The frontend defaults to `http://localhost:3001/api`; copy `frontend/.env.example` to `frontend/.env.local` only to override that public API URL. Never put database credentials in frontend `VITE_*` variables because Vite embeds those values into public browser assets.
 
 ## Project documentation
 
@@ -104,4 +106,4 @@ The backend reads its local database settings from `backend/.env`; start from `b
 
 ## Current project limitations
 
-The backend has no authentication/authorization, CSV/XLSX imports, CSV export endpoint, or real external scraping/enrichment. The frontend still uses browser localStorage and is not connected to backend lead APIs. Database connectivity has not been verified using configured credentials. See the architecture and QA documents for detailed scope and next steps.
+The backend does not include email verification, password recovery, CSV/XLSX imports, a server-side CSV export endpoint, or real external scraping/enrichment. Database-backed operation requires a configured MariaDB account and a successful schema migration. Docker Compose still serves only the static frontend; a full containerized API/database deployment has not been configured or verified. See the architecture and QA documents for detailed scope and next steps.
