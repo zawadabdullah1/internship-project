@@ -57,14 +57,14 @@ export function createAuthRouter({ poolProvider } = {}) {
     }
     const token = await createSession(pool, id);
     setSessionCookie(response, token);
-    response.status(201).json({ user: { id, name, email } });
+    response.status(201).json({ user: { id, name, email, role: "user" } });
   });
 
   router.post("/login", async (request, response) => {
     const { email, password } = validateLogin(request.body);
     const pool = poolProvider();
     const [rows] = await pool.execute(
-      "SELECT id, name, email, password_hash FROM users WHERE email = ? LIMIT 1",
+      "SELECT id, name, email, role, password_hash FROM users WHERE email = ? LIMIT 1",
       [email],
     );
     const user = rows[0];
@@ -74,7 +74,12 @@ export function createAuthRouter({ poolProvider } = {}) {
     const token = await createSession(pool, user.id);
     setSessionCookie(response, token);
     response.json({
-      user: { id: user.id, name: user.name, email: user.email },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     });
   });
 

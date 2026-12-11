@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | Draft for review |
 | Version | 0.1 |
-| Last updated | 2026-12-04 |
+| Last updated | 2026-12-11 |
 | Product | LeadFlow |
 | Project context | CSE internship project: Automated B2B Lead Generation and Data Enrichment Engine |
 
@@ -12,7 +12,7 @@ This is a tentative product requirements document for the current internship-pro
 
 ## 1. Product overview
 
-LeadFlow is a web application for organizing B2B business prospects. A signed-in user can review dashboard metrics, manage account-owned lead records, use simulated lead discovery, export lead data, and run clearly labeled mock qualification and enrichment workflows.
+LeadFlow is a web application for organizing B2B business prospects. Users manage their own leads, while administrators can manage accounts and leads across the application. Discovery and enrichment are clearly labeled simulations.
 
 The application is a frontend and Node.js/Express backend backed by MariaDB. It does not currently scrape external websites or retrieve real enrichment data.
 
@@ -26,16 +26,18 @@ Small sales and business-development workflows often rely on scattered spreadshe
 
 - Provide a responsive CRM-style workspace for B2B lead records.
 - Support account registration, sign-in, session restoration, and sign-out.
-- Keep each user's lead records private to that account.
+- Keep each user's lead records private to that account, except for authorized administrator access.
 - Make lead status, qualification score, and simulated enrichment visible and editable.
 - Demonstrate a clean path toward future backend and data-provider integrations.
 
 ### Success criteria
 
 - A user can register, sign in, and sign out using the web interface.
+- An administrator can manage accounts and access leads across accounts; regular users remain account-scoped.
+- Public sign-up cannot grant administrator privileges.
 - Unauthenticated users cannot access protected lead-management routes.
 - Lead create, read, update, and delete operations persist in MariaDB.
-- Dashboard totals and lead lists reflect the signed-in user's records.
+- Dashboard totals and lead lists reflect the signed-in user's records; administrators can review all accounts' leads.
 - Qualification changes and enrichment simulations persist without overwriting existing profile data.
 - CSV output is usable and correctly escapes cell values.
 - The main workflows adapt to desktop, tablet, and mobile layouts.
@@ -52,7 +54,10 @@ Needs to demonstrate the application architecture, authentication, lead lifecycl
 
 ### Application roles
 
-The current application has one role: a registered user. Users manage only their own records. There is no LeadFlow administrator role or admin dashboard. The MariaDB `root` account is a database administrator, not an application role.
+- **User:** registers through the public sign-up form and manages only their own lead records.
+- **Administrator:** provisioned by a local backend command; can manage account roles, delete accounts, and view or manage all leads.
+
+Public registration cannot assign administrator privileges. The MariaDB `root` account is a database administrator, not an application role.
 
 ## 5. Main user journey
 
@@ -62,7 +67,8 @@ The current application has one role: a registered user. Users manage only their
 4. The user may open Find Leads to explore fictional sample records and add chosen records to their account.
 5. The user manages those records in All Leads, including search, filtering, sorting, selection, editing, deletion, and CSV export.
 6. The user may run qualification or simulated enrichment for one or more leads.
-7. The user signs out from the profile menu.
+7. An administrator may review accounts, change account roles, delete accounts, and manage leads across accounts.
+8. The user signs out from the profile menu.
 
 ## 6. Functional requirements
 
@@ -70,7 +76,7 @@ The current application has one role: a registered user. Users manage only their
 | --- | --- | --- | --- |
 | FR-01 | Must | Account registration and sign-in | Registration validates required fields and unique email; sign-in reports invalid credentials without exposing account existence. |
 | FR-02 | Must | Session management | The backend issues an HttpOnly session cookie, restores the signed-in user, and revokes the session on sign-out. |
-| FR-03 | Must | Account isolation | Protected lead operations are scoped to the authenticated user; one account cannot read or change another account's leads. |
+| FR-03 | Must | Account isolation | Regular users can only read or change their own leads; authorized administrators can manage leads across accounts. |
 | FR-04 | Must | Dashboard | Show lead totals and summaries calculated from the current user's records. |
 | FR-05 | Must | Lead management | Create, view, edit, and delete leads; validate required data and prevent duplicates within an account. |
 | FR-06 | Must | Search and organization | Search and filter leads, sort supported fields, paginate results, and select individual or visible records. |
@@ -81,12 +87,14 @@ The current application has one role: a registered user. Users manage only their
 | FR-11 | Should | Discovery simulation | Present fictional sample businesses and allow users to filter and select records for their own workspace. Clearly label discovery as simulated. |
 | FR-12 | Should | Preferences and responsive UI | Provide bright/dark appearance and usable layouts on desktop, tablet, and mobile. |
 | FR-13 | Must | Clear feedback | Show validation, loading, empty, success, and error states for relevant user actions. |
+| FR-14 | Must | Administrator account management | Provision administrators outside public sign-up; allow administrators to list accounts, change roles, and delete accounts while preventing self-deletion and removal of the last administrator. |
 
 ## 7. Data requirements
 
 The MariaDB schema contains:
 
 - **Users**: account name, unique email, password hash, and timestamps.
+- **Role**: `user` or `admin`; new public registrations default to `user`.
 - **Sessions**: a hash of the session token, associated user, expiry, and creation time.
 - **Leads**: business profile, contact details, qualification status and score, enrichment metadata, dates, and owner ID.
 
@@ -95,7 +103,7 @@ Lead records are owned by a user through `owner_id`. Normalized email, website, 
 ## 8. Non-functional requirements
 
 - **Security:** Hash passwords; store only hashes of session tokens; use HttpOnly cookies; validate input; enforce account ownership and configured origin checks.
-- **Privacy:** Do not expose password hashes or session data in the UI or documentation; do not return another account's leads.
+- **Privacy:** Do not expose password hashes or session data in the UI or documentation; only administrators may access leads across accounts.
 - **Reliability:** Surface API and database errors clearly; do not show success when persistence fails.
 - **Usability:** Use clear labels, confirmations for destructive actions, keyboard-accessible controls, and responsive layouts.
 - **Maintainability:** Keep API/data operations separate from UI components and retain a consistent lead object shape.
@@ -108,7 +116,7 @@ The following are not part of the current prototype:
 - Real scraping, external data-provider calls, or real enrichment.
 - CSV/XLSX import or a server-side export API.
 - Email verification, password recovery, multi-factor authentication, or account lockout.
-- Admin roles, staff management, organization/team sharing, or role-based permissions.
+- Organization/team sharing and multi-tenant workspaces.
 - Rate limiting, audit history, billing, and production security hardening.
 - A full Docker Compose stack for the API and database.
 - Automatic import of leads from the previous localStorage-only version.
@@ -126,11 +134,11 @@ The following are not part of the current prototype:
 - Database-backed behavior depends on a correctly configured MariaDB service, application user, environment file, and successful migration.
 - Simulated discovery and enrichment are suitable for demonstration but must not be presented as real external data retrieval.
 - Users with records from the previous browser-only implementation must export or migrate those records separately; automatic import is not implemented.
-- This document assumes a single-user workspace model. Team and administrator workflows need product decisions before implementation.
+- Administrator access is limited to this prototype's local account and lead management. Team sharing and multi-tenant workspace rules remain future product decisions.
 
 ## 12. Suggested future decisions
 
-1. Should administrators be able to manage users, or should the product remain single-role?
+1. Should administrators be able to suspend accounts or reset passwords?
 2. Which real lead sources and enrichment providers are acceptable, and what are their usage and privacy constraints?
 3. Which import formats, maximum file sizes, and validation rules should be supported?
 4. What deployment target, backup strategy, availability target, and data-retention policy are required?

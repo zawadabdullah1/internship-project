@@ -1,6 +1,10 @@
 import React, { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { GuestOnly, RequireAuth } from "./components/auth/AuthRoutes.jsx";
+import {
+  AdminOnly,
+  GuestOnly,
+  RequireAuth,
+} from "./components/auth/AuthRoutes.jsx";
 import DashboardLayout from "./components/layout/DashboardLayout.jsx";
 import { LeadsProvider } from "./contexts/LeadsContext.jsx";
 
@@ -9,6 +13,7 @@ const AllLeadsPage = lazy(() => import("./pages/AllLeadsPage.jsx"));
 const FindLeadsPage = lazy(() => import("./pages/FindLeadsPage.jsx"));
 const EnrichmentPage = lazy(() => import("./pages/EnrichmentPage.jsx"));
 const QualificationPage = lazy(() => import("./pages/QualificationPage.jsx"));
+const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage.jsx"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage.jsx"));
 const SignUpPage = lazy(() => import("./pages/auth/SignUpPage.jsx"));
@@ -43,6 +48,11 @@ const pages = [
     title: "Lead Qualification",
     description:
       "Prioritize prospects using qualification criteria and lead scores.",
+  },
+  {
+    path: "admin",
+    title: "Administration",
+    description: "Manage account access and review organization-wide leads.",
   },
   {
     path: "activity-logs",
@@ -114,6 +124,10 @@ export default function App() {
                   <EnrichmentPage />
                 ) : page.path === "qualification" ? (
                   <QualificationPage />
+                ) : page.path === "admin" ? (
+                  <AdminOnly>
+                    <AdminPage />
+                  </AdminOnly>
                 ) : (
                   <PlaceholderPage
                     title={page.title}

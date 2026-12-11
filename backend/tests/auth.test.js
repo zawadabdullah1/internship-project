@@ -76,6 +76,7 @@ test("registration stores a password hash and issues an HttpOnly session cookie"
         name: "Jordan Davis",
         email: "JORDAN@example.com",
         password: "a-very-long-password",
+        role: "admin",
       }),
     });
 
@@ -85,6 +86,7 @@ test("registration stores a password hash and issues an HttpOnly session cookie"
         id: statements[0].values[0],
         name: "Jordan Davis",
         email: "jordan@example.com",
+        role: "user",
       },
     });
     assert.match(statements[0].values[3], /^scrypt\$/);
@@ -108,6 +110,7 @@ test("login verifies passwords and does not reveal whether an email exists", asy
               id: "user-1",
               name: "Jordan",
               email: "jordan@example.com",
+              role: "user",
               password_hash: passwordHash,
             },
           ],

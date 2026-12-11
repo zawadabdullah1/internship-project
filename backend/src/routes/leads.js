@@ -93,11 +93,13 @@ export function createLeadRouter({ poolProvider } = {}) {
 
   router.get("/", async (request, response) => {
     const filters = parseLeadFilters(request.query);
-    response.json(await listLeads(poolProvider(), request.user.id, filters));
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
+    response.json(await listLeads(poolProvider(), ownerId, filters));
   });
 
   router.get("/stats", async (request, response) => {
-    response.json(await getLeadStats(poolProvider(), request.user.id));
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
+    response.json(await getLeadStats(poolProvider(), ownerId));
   });
 
   router.post("/", async (request, response) => {
@@ -108,13 +110,15 @@ export function createLeadRouter({ poolProvider } = {}) {
 
   router.post("/bulk-delete", async (request, response) => {
     const ids = readIds(request.body?.ids);
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
     response.json({
-      deleted: await deleteLeads(poolProvider(), ids, request.user.id),
+      deleted: await deleteLeads(poolProvider(), ids, ownerId),
     });
   });
 
   router.patch("/bulk-status", async (request, response) => {
     const ids = readIds(request.body?.ids);
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
     const { status } = request.body;
     if (!bulkStatuses.has(status)) {
       throw new ApiError(400, "Bulk status must be Qualified, Unqualified, or Pending.");
@@ -124,7 +128,7 @@ export function createLeadRouter({ poolProvider } = {}) {
         poolProvider(),
         ids,
         status,
-        request.user.id,
+        ownerId,
       ),
     });
   });
@@ -132,15 +136,16 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.post("/qualification/bulk", async (request, response) => {
     const ids = readIds(request.body?.ids);
     const pool = poolProvider();
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
     const results = [];
     for (const id of ids) {
-      const lead = await getLeadById(pool, id, request.user.id);
+      const lead = await getLeadById(pool, id, ownerId);
       if (!lead) continue;
       const qualification = calculateQualification(lead);
       const updatedLead = await updateLead(
         pool,
         id,
-        request.user.id,
+        ownerId,
         {
           leadScore: qualification.score,
           status: qualification.status,
@@ -153,10 +158,11 @@ export function createLeadRouter({ poolProvider } = {}) {
 
   router.get("/:id", async (request, response) => {
     validateLeadId(request.params.id);
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
     const lead = await getLeadById(
       poolProvider(),
       request.params.id,
-      request.user.id,
+      ownerId,
     );
     if (!lead) throw new ApiError(404, "Lead not found.");
     response.json({ data: lead });
@@ -165,10 +171,11 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.patch("/:id", async (request, response) => {
     validateLeadId(request.params.id);
     const updates = validateLeadInput(request.body, { partial: true });
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
     const updated = await updateLead(
       poolProvider(),
       request.params.id,
-      request.user.id,
+      ownerId,
       updates,
     );
     if (!updated) throw new ApiError(404, "Lead not found.");
@@ -177,10 +184,11 @@ export function createLeadRouter({ poolProvider } = {}) {
 
   router.delete("/:id", async (request, response) => {
     validateLeadId(request.params.id);
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
     const deleted = await deleteLead(
       poolProvider(),
       request.params.id,
-      request.user.id,
+      ownerId,
     );
     if (!deleted) throw new ApiError(404, "Lead not found.");
     response.status(204).end();
@@ -189,10 +197,11 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.post("/:id/qualification", async (request, response) => {
     validateLeadId(request.params.id);
     const pool = poolProvider();
-    const lead = await getLeadById(pool, request.params.id, request.user.id);
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
+    const lead = await getLeadById(pool, request.params.id, ownerId);
     if (!lead) throw new ApiError(404, "Lead not found.");
     const qualification = calculateQualification(lead);
-    const updated = await updateLead(pool, lead.id, request.user.id, {
+    const updated = await updateLead(pool, lead.id, ownerId, {
       leadScore: qualification.score,
       status: qualification.status,
     });
@@ -202,13 +211,14 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.post("/:id/enrichment", async (request, response) => {
     validateLeadId(request.params.id);
     const pool = poolProvider();
-    const lead = await getLeadById(pool, request.params.id, request.user.id);
+    const ownerId = request.user.role === "admin" ? null : request.user.id;
+    const lead = await getLeadById(pool, request.params.id, ownerId);
     if (!lead) throw new ApiError(404, "Lead not found.");
     const enrichment = simulateEnrichment(lead);
     const updated = await updateLead(
       pool,
       lead.id,
-      request.user.id,
+      ownerId,
       enrichment.updates,
     );
     response.json({ data: updated, ...enrichment });

@@ -10,6 +10,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "db:migrate": "node src/database/migrate.js",
+    "db:create-admin": "node src/database/createAdmin.js",
     "test": "node --test"
   },
   "dependencies": {

@@ -28,3 +28,11 @@ export function GuestOnly({ children }) {
   if (user) return <Navigate to="/dashboard" replace />;
   return children;
 }
+
+export function AdminOnly({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingSession />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role !== "admin") return <Navigate to="/dashboard" replace />;
+  return children;
+}

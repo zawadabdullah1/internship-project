@@ -5,8 +5,10 @@ import { getDatabasePool } from "./database/pool.js";
 import { createLeadRouter } from "./routes/leads.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createAuthRouter } from "./routes/auth.js";
+import { createAdminRouter } from "./routes/admin.js";
 import {
   createRequireAuth,
+  requireAdmin,
   requireTrustedOrigin,
 } from "./middleware/requireAuth.js";
 import { ApiError } from "./services/leadValidation.js";
@@ -34,9 +36,16 @@ export function createApp(options = {}) {
     createHealthRouter({ checkDatabase: options.checkDatabase }),
   );
   app.use("/api/auth", createAuthRouter({ poolProvider }));
+  const requireAuth = options.authenticate ?? createRequireAuth(poolProvider);
+  app.use(
+    "/api/admin",
+    requireAuth,
+    requireAdmin,
+    createAdminRouter({ poolProvider }),
+  );
   app.use(
     "/api/leads",
-    options.authenticate ?? createRequireAuth(poolProvider),
+    requireAuth,
     createLeadRouter({ poolProvider }),
   );
   app.use((_request, response) => {

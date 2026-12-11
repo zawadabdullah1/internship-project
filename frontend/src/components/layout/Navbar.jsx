@@ -20,6 +20,7 @@ const pageTitles = {
   "/all-leads": "All Leads",
   "/enrichment": "Lead Enrichment",
   "/qualification": "Lead Qualification",
+  "/admin": "Administration",
   "/activity-logs": "Activity Logs",
   "/settings": "Settings",
 };
@@ -49,8 +50,10 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("");
-  const matchingPages = searchablePages.filter((page) =>
-    page.title.toLowerCase().includes(query.trim().toLowerCase()),
+  const matchingPages = searchablePages.filter(
+    (page) =>
+      (page.path !== "/admin" || user?.role === "admin") &&
+      page.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   useEffect(() => {
@@ -72,21 +75,21 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
       setQuery("");
       setSearchOpen(false);
     }
+  }
 
-    async function handleLogout() {
-      setLogoutError("");
-      setLoggingOut(true);
-      try {
-        await logout();
-        setProfileOpen(false);
-        navigate("/login", { replace: true });
-      } catch (error) {
-        setLogoutError(
-          error instanceof Error ? error.message : "Unable to sign out right now.",
-        );
-      } finally {
-        setLoggingOut(false);
-      }
+  async function handleLogout() {
+    setLogoutError("");
+    setLoggingOut(true);
+    try {
+      await logout();
+      setProfileOpen(false);
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error ? error.message : "Unable to sign out right now.",
+      );
+    } finally {
+      setLoggingOut(false);
     }
   }
 

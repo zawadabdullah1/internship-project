@@ -7,12 +7,14 @@ import {
   CircleHelp,
   LayoutDashboard,
   Search,
+  ShieldCheck,
   Settings,
   Sparkles,
   Target,
   X,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext.jsx";
 
 const navigation = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
@@ -20,6 +22,7 @@ const navigation = [
   { label: "All Leads", to: "/all-leads", icon: Building2 },
   { label: "Lead Enrichment", to: "/enrichment", icon: Sparkles },
   { label: "Lead Qualification", to: "/qualification", icon: Target },
+  { label: "Administration", to: "/admin", icon: ShieldCheck, adminOnly: true },
   { label: "Activity Logs", to: "/activity-logs", icon: Activity },
   { label: "Settings", to: "/settings", icon: Settings },
 ];
@@ -30,6 +33,11 @@ export default function Sidebar({
   mobileOpen,
   onCloseMobile,
 }) {
+  const { user } = useAuth();
+  const visibleNavigation = navigation.filter(
+    (item) => !item.adminOnly || user?.role === "admin",
+  );
+
   return (
     <>
       {mobileOpen && (
@@ -88,7 +96,7 @@ export default function Sidebar({
               Workspace
             </p>
           )}
-          {navigation.map(({ label, to, icon: Icon }) => (
+          {visibleNavigation.map(({ label, to, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

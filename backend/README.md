@@ -36,7 +36,20 @@ npm run db:migrate
 npm run dev
 ```
 
-The migration command creates the `users`, `sessions`, and `leads` tables and account-scoped indexes. It also updates the earlier global lead indexes if present. It is safe to rerun. Old leads without an account owner remain unassigned and are not exposed to newly registered accounts.
+The migration command creates the `users`, `sessions`, and `leads` tables and account-scoped indexes, and adds the default `user` role to existing accounts. It also updates the earlier global lead indexes if present. It is safe to rerun. Old leads without an account owner remain unassigned and are not exposed to regular users.
+
+### Create a local administrator
+
+Public sign-up always creates a regular user. To create an administrator, run this once from Git Bash in the `backend/` directory, replacing the example password with a private value of 12–128 characters:
+
+```bash
+ADMIN_NAME='LeadFlow Administrator' \
+ADMIN_EMAIL='admin@example.test' \
+ADMIN_PASSWORD='replace_with_a_private_password' \
+npm run db:create-admin
+```
+
+The command stores a scrypt password hash, creates the account with the `admin` role, and does not save the password to a file. Then sign in through the frontend. Admins can manage account roles, delete accounts, and manage all leads. The last administrator cannot be demoted or deleted, and admins cannot delete their own account.
 
 ## API
 
@@ -50,6 +63,9 @@ The API listens on `http://localhost:3001` by default.
 | `POST` | `/api/auth/login` | Verify credentials and start a session. |
 | `POST` | `/api/auth/logout` | Revoke the current session and clear its cookie. |
 | `GET` | `/api/auth/me` | Return the current authenticated account. |
+| `GET` | `/api/admin/users` | Administrator-only account list and owned lead counts. |
+| `PATCH` | `/api/admin/users/:id/role` | Administrator-only role change (`user` or `admin`). |
+| `DELETE` | `/api/admin/users/:id` | Administrator-only account deletion; owned leads and sessions cascade-delete. |
 | `GET` | `/api/leads` | Authenticated search/filter/sort/pagination for the account's leads. |
 | `GET` | `/api/leads/stats` | Authenticated dynamic lead status totals. |
 | `GET` | `/api/leads/:id` | Read an account-owned lead. |
@@ -63,6 +79,8 @@ The API listens on `http://localhost:3001` by default.
 | `POST` | `/api/leads/:id/enrichment` | Fill up to three missing fields with clearly simulated `.example` values. |
 
 List filters include `search`, `industry`, `location`, `status`, `minimumScore`, and `maximumScore`; pagination uses `page` and `limit`. Sort fields are `businessName`, `industry`, `location`, `leadScore`, and `dateAdded`; direction is `asc` or `desc`.
+
+Administrator accounts can view and manage leads across all accounts through the lead routes. Regular users remain restricted to their own leads. Role checks are enforced by the API; hiding the admin navigation in the frontend is not the security boundary.
 
 Sessions are opaque random tokens stored only as SHA-256 hashes in MariaDB and sent to the browser in an HttpOnly, SameSite=Lax cookie. Passwords are hashed with Node.js scrypt. Unsafe requests with an Origin header must match `FRONTEND_ORIGIN`; configure HTTPS and `NODE_ENV=production` to enable the Secure cookie flag.
 

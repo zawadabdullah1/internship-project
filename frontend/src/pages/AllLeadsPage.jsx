@@ -19,6 +19,7 @@ import LeadManagementTable from "../components/leads/LeadManagementTable.jsx";
 import LeadProfileModal from "../components/leads/LeadProfileModal.jsx";
 import LeadStatusBadge from "../components/leads/LeadStatusBadge.jsx";
 import useLeads from "../hooks/useLeads.js";
+import { useAuth } from "../contexts/AuthContext.jsx";
 import { exportLeadsToCsv } from "../utils/exportLeadsToCsv.js";
 
 function KpiCard({ label, value, note, icon: Icon, tone }) {
@@ -110,6 +111,8 @@ function MoreActionsMenu({ onExportAll, onExportFiltered, onResetFilters }) {
 }
 
 export default function AllLeadsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const {
     leads,
     createLeadInStore,
@@ -275,7 +278,9 @@ export default function AllLeadsPage() {
           All Leads
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Manage, organize, and track all your business prospects in one place.
+          {isAdmin
+            ? "Review and manage leads across every account."
+            : "Manage, organize, and track your business prospects in one place."}
         </p>
       </div>
 
@@ -321,8 +326,8 @@ export default function AllLeadsPage() {
         />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <p className="text-[11px] text-slate-500">
-            {Object.keys(industryCounts).length} industries · records saved
-            locally in this browser
+            {Object.keys(industryCounts).length} industries · records stored in
+            MariaDB
           </p>
           <MoreActionsMenu
             onExportAll={() => exportLeads(leads, "all-leads")}
@@ -357,10 +362,11 @@ export default function AllLeadsPage() {
         onDelete={(lead) =>
           setDeleteTarget({ ids: [lead.id], names: [lead.businessName] })
         }
+        isAdmin={isAdmin}
       />
 
       <p className="px-1 text-[10px] text-slate-400">
-        Lead data is stored in this browser only. All sample records are
+        Lead data is stored in MariaDB. Find Leads and enrichment use
         illustrative mock data.
       </p>
 

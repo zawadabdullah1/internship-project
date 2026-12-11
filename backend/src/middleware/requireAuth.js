@@ -47,3 +47,10 @@ export function createRequireAuth(poolProvider) {
     }
   };
 }
+
+export function requireAdmin(request, _response, next) {
+  if (request.user?.role !== "admin") {
+    return next(new ApiError(403, "Administrator access is required."));
+  }
+  return next();
+}

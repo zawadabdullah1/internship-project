@@ -10,6 +10,16 @@ export async function migrateDatabase(pool) {
     if (statement.trim()) await pool.query(statement);
   }
 
+  const [userColumns] = await pool.query(
+    `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'`,
+  );
+  if (!userColumns.some((column) => column.COLUMN_NAME === "role")) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN role ENUM('user', 'admin') NOT NULL DEFAULT 'user' AFTER password_hash",
+    );
+  }
+
   const [columns] = await pool.query(
     `SELECT COLUMN_NAME FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leads'`,

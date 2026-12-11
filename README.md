@@ -176,6 +176,7 @@ The API uses an HttpOnly session cookie. Passwords are hashed by the backend, pr
 - All Leads with add/edit/delete, filters, pagination, bulk updates, and CSV export.
 - Lead Enrichment with simulated, fictional data and persistent shared lead updates.
 - Lead Qualification with a transparent 100-point sample score and shared status updates.
+- Administrator workspace for managing accounts and viewing/editing leads across accounts.
 - Responsive navigation, bright/dark themes, account creation, sign-in, and sign-out.
 
 Lead records are stored in MariaDB and scoped to the signed-in account. Find Leads search history and the selected theme remain in browser `localStorage`; search history is keyed per account. Existing records from earlier localStorage-only versions are not imported automatically.
@@ -211,6 +212,8 @@ Docker was unavailable in the implementation environment, so the Docker build, h
 ## Configuration and secrets
 
 The backend reads its local database settings from `backend/.env`; start from `backend/.env.example`. The frontend defaults to `http://localhost:3001/api`; copy `frontend/.env.example` to `frontend/.env.local` only to override that public API URL. Never put database credentials in frontend `VITE_*` variables because Vite embeds those values into public browser assets.
+
+Administrators are provisioned locally with the backend `db:create-admin` command; public sign-up always creates a regular user. See [`backend/README.md`](backend/README.md) for the setup command.
 
 ## Project documentation
 

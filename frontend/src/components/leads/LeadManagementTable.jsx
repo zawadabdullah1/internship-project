@@ -23,6 +23,7 @@ export default function LeadManagementTable({
   onSelectionChange,
   onView,
   onDelete,
+  isAdmin = false,
 }) {
   const [page, setPage] = useState(1);
   const pageSize = 10;
@@ -129,7 +130,7 @@ export default function LeadManagementTable({
                   className="size-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
               </th>
-              {columns.map(([key, title]) => (
+              {(isAdmin ? [...columns, ["ownerName", "Account Owner"]] : columns).map(([key, title]) => (
                 <th
                   key={key}
                   scope="col"
@@ -209,6 +210,18 @@ export default function LeadManagementTable({
                 <td className="whitespace-nowrap px-3 py-3.5 text-xs text-slate-500">
                   {lead.dateAdded || "—"}
                 </td>
+                {isAdmin && (
+                  <td className="whitespace-nowrap px-3 py-3.5 text-xs text-slate-600">
+                    <span className="block font-medium">
+                      {lead.ownerName || "Unassigned"}
+                    </span>
+                    {lead.ownerEmail && (
+                      <span className="mt-1 block text-[10px] text-slate-400">
+                        {lead.ownerEmail}
+                      </span>
+                    )}
+                  </td>
+                )}
                 <td className="whitespace-nowrap px-3 py-3.5 pr-5">
                   <div className="flex items-center gap-1">
                     <button
@@ -244,7 +257,7 @@ export default function LeadManagementTable({
             ))}
             {pageLeads.length === 0 && (
               <tr>
-                <td colSpan={11} className="px-6 py-14 text-center">
+                <td colSpan={columns.length + (isAdmin ? 3 : 2)} className="px-6 py-14 text-center">
                   <p className="text-sm font-medium text-slate-700">
                     No leads found
                   </p>
