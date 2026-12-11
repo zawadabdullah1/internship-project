@@ -40,7 +40,7 @@ export default function LoginPage() {
   return (
     <AuthPageLayout
       title="Welcome back"
-      description="Sign in to access your private LeadFlow workspace."
+      description="Sign in to check your account request or access your LeadFlow workspace."
       footer={
         <>
           Don’t have an account?{" "}

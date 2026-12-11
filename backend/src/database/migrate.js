@@ -19,6 +19,11 @@ export async function migrateDatabase(pool) {
       "ALTER TABLE users ADD COLUMN role ENUM('user', 'admin') NOT NULL DEFAULT 'user' AFTER password_hash",
     );
   }
+  if (!userColumns.some((column) => column.COLUMN_NAME === "account_status")) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN account_status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'approved' AFTER role",
+    );
+  }
 
   const [columns] = await pool.query(
     `SELECT COLUMN_NAME FROM information_schema.COLUMNS

@@ -49,7 +49,7 @@ export default function SignUpPage() {
   return (
     <AuthPageLayout
       title="Create your account"
-      description="Set up your private workspace to organize and manage business leads."
+      description="Request access to LeadFlow. An administrator must approve your account before you can use the workspace."
       footer={
         <>
           Already have an account?{" "}

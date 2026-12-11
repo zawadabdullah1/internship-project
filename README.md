@@ -1,6 +1,6 @@
 # LeadFlow
 
-LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. The React frontend provides account sign-up/sign-in, protected dashboard pages, and lead management. The Node.js/Express backend stores accounts, sessions, and account-owned leads in MariaDB. Find Leads and enrichment remain clearly labeled simulations; no external scraping is performed.
+LeadFlow is organized as a small monorepo with separate `frontend/` and `backend/` folders. New sign-ups wait for administrator approval, with the decision delivered as an in-app notification. Regular users manage their own leads; administrators can manage accounts and leads across accounts. Find Leads and enrichment remain clearly labeled simulations; no external scraping is performed.
 
 ## System diagrams
 
@@ -57,6 +57,8 @@ erDiagram
         VARCHAR80 name
         VARCHAR254 email UK
         VARCHAR255 password_hash
+        ENUM role
+        ENUM account_status
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }
@@ -65,6 +67,15 @@ erDiagram
         CHAR64 token_hash PK
         CHAR36 user_id FK
         DATETIME expires_at
+        TIMESTAMP created_at
+    }
+
+    NOTIFICATIONS {
+        CHAR36 id PK
+        CHAR36 user_id FK
+        VARCHAR120 title
+        VARCHAR500 message
+        DATETIME read_at
         TIMESTAMP created_at
     }
 
@@ -95,6 +106,7 @@ erDiagram
 
     USERS ||--o{ SESSIONS : owns
     USERS ||--o{ LEADS : owns
+    USERS ||--o{ NOTIFICATIONS : receives
 ```
 
 ### UML sequence diagram: sign in and request leads
@@ -137,7 +149,7 @@ npm test
 npm run dev
 ```
 
-Open `http://localhost:5173/signup` to create an account or `http://localhost:5173/login` to sign in. Use one hostname consistently for the frontend and API; the backend defaults allow Vite at `localhost:5173` and the existing preview at `127.0.0.1:4174`. Stop the development server with `Ctrl+C`.
+Open `http://localhost:5173/signup` to request an account or `http://localhost:5173/login` to sign in. New accounts can view their approval status while waiting; an administrator decision appears in-app. Use one hostname consistently for the frontend and API; the backend defaults allow Vite at `localhost:5173` and the existing preview at `127.0.0.1:4174`. Stop the development server with `Ctrl+C`.
 
 To build or preview the production frontend, run these from `frontend/`:
 
@@ -167,7 +179,7 @@ npm run dev
 
 The backend health endpoints are `http://localhost:3001/api/health` and `http://localhost:3001/api/health/database`. See [`backend/README.md`](backend/README.md) for all API routes.
 
-The API uses an HttpOnly session cookie. Passwords are hashed by the backend, protected lead requests require a valid session, and each account can access only its own records. Registration is open for this internship demo; email verification and password recovery are not configured.
+The API uses an HttpOnly session cookie. Passwords are hashed by the backend. Pending and rejected accounts cannot access lead routes; regular users are limited to their own leads, while administrators can access all leads. New sign-ups require an admin decision. Email delivery, email verification, and password recovery are not configured.
 
 ## Included frontend features
 
@@ -177,6 +189,7 @@ The API uses an HttpOnly session cookie. Passwords are hashed by the backend, pr
 - Lead Enrichment with simulated, fictional data and persistent shared lead updates.
 - Lead Qualification with a transparent 100-point sample score and shared status updates.
 - Administrator workspace for managing accounts and viewing/editing leads across accounts.
+- Pending account approval/rejection with persistent in-app decision notifications.
 - Responsive navigation, bright/dark themes, account creation, sign-in, and sign-out.
 
 Lead records are stored in MariaDB and scoped to the signed-in account. Find Leads search history and the selected theme remain in browser `localStorage`; search history is keyed per account. Existing records from earlier localStorage-only versions are not imported automatically.

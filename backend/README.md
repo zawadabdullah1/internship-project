@@ -36,7 +36,7 @@ npm run db:migrate
 npm run dev
 ```
 
-The migration command creates the `users`, `sessions`, and `leads` tables and account-scoped indexes, and adds the default `user` role to existing accounts. It also updates the earlier global lead indexes if present. It is safe to rerun. Old leads without an account owner remain unassigned and are not exposed to regular users.
+The migration command creates the `users`, `sessions`, `leads`, and `notifications` tables and account-scoped indexes. Existing accounts keep access with the default `approved` status; new public registrations are `pending` until an administrator decides. Existing roles default to `user`. It also updates the earlier global lead indexes if present. It is safe to rerun. Old leads without an account owner remain unassigned and are not exposed to regular users.
 
 ### Create a local administrator
 
@@ -64,8 +64,11 @@ The API listens on `http://localhost:3001` by default.
 | `POST` | `/api/auth/logout` | Revoke the current session and clear its cookie. |
 | `GET` | `/api/auth/me` | Return the current authenticated account. |
 | `GET` | `/api/admin/users` | Administrator-only account list and owned lead counts. |
+| `PATCH` | `/api/admin/users/:id/status` | Approve or reject a pending registration and create a persistent user notification. |
 | `PATCH` | `/api/admin/users/:id/role` | Administrator-only role change (`user` or `admin`). |
 | `DELETE` | `/api/admin/users/:id` | Administrator-only account deletion; owned leads and sessions cascade-delete. |
+| `GET` | `/api/notifications` | List the signed-in user's notifications. |
+| `PATCH` | `/api/notifications/:id/read` | Mark one of the signed-in user's notifications as read. |
 | `GET` | `/api/leads` | Authenticated search/filter/sort/pagination for the account's leads. |
 | `GET` | `/api/leads/stats` | Authenticated dynamic lead status totals. |
 | `GET` | `/api/leads/:id` | Read an account-owned lead. |
@@ -80,7 +83,7 @@ The API listens on `http://localhost:3001` by default.
 
 List filters include `search`, `industry`, `location`, `status`, `minimumScore`, and `maximumScore`; pagination uses `page` and `limit`. Sort fields are `businessName`, `industry`, `location`, `leadScore`, and `dateAdded`; direction is `asc` or `desc`.
 
-Administrator accounts can view and manage leads across all accounts through the lead routes. Regular users remain restricted to their own leads. Role checks are enforced by the API; hiding the admin navigation in the frontend is not the security boundary.
+Administrator accounts can view and manage leads across all accounts through the lead routes. Regular users remain restricted to their own leads. New accounts cannot use lead routes until approved; rejected accounts can sign in only to view their decision notification. Role and account-status checks are enforced by the API; hiding navigation in the frontend is not the security boundary. Decision notifications are in-app only; no email service is configured.
 
 Sessions are opaque random tokens stored only as SHA-256 hashes in MariaDB and sent to the browser in an HttpOnly, SameSite=Lax cookie. Passwords are hashed with Node.js scrypt. Unsafe requests with an Origin header must match `FRONTEND_ORIGIN`; configure HTTPS and `NODE_ENV=production` to enable the Secure cookie flag.
 

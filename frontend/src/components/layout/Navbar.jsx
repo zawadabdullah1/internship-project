@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Bell,
-  Check,
   ChevronDown,
   LogOut,
   Menu,
@@ -13,6 +12,8 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import useNotifications from "../../hooks/useNotifications.js";
+import NotificationList from "../notifications/NotificationList.jsx";
 
 const pageTitles = {
   "/dashboard": "Dashboard",
@@ -34,6 +35,13 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const {
+    notifications,
+    unreadCount,
+    loading: notificationsLoading,
+    error: notificationError,
+    markRead,
+  } = useNotifications({ pollIntervalMs: 30000 });
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -167,12 +175,20 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
           <button
             type="button"
             onClick={() => setNotificationsOpen((open) => !open)}
-            aria-label="Notifications"
+            aria-label={
+              unreadCount
+                ? `Notifications, ${unreadCount} unread`
+                : "Notifications"
+            }
             aria-expanded={notificationsOpen}
             className="relative rounded-lg p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
           >
             <Bell size={19} />
-            <span className="absolute right-2 top-2 size-2 rounded-full border-2 border-white bg-blue-600" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-blue-600 px-1 text-[9px] font-semibold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
           </button>
           {notificationsOpen && (
             <div className="absolute right-0 top-12 z-50 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg shadow-slate-900/10">
@@ -181,22 +197,25 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
                   Notifications
                 </p>
                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                  1 new
+                  {unreadCount ? `${unreadCount} unread` : "All caught up"}
                 </span>
               </div>
-              <div className="flex gap-3 px-4 py-4">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                  <Check size={16} />
-                </span>
-                <div>
-                  <p className="text-[13px] font-medium text-slate-800">
-                    Welcome to LeadFlow
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Your workspace is ready to organize business leads.
-                  </p>
-                </div>
-              </div>
+              {notificationError && (
+                <p role="alert" className="px-4 pt-3 text-xs text-rose-700">
+                  {notificationError}
+                </p>
+              )}
+              {notificationsLoading ? (
+                <p role="status" className="px-4 py-5 text-xs text-slate-500">
+                  Loading notifications…
+                </p>
+              ) : (
+                <NotificationList
+                  notifications={notifications}
+                  onMarkRead={markRead}
+                  emptyMessage="No notifications yet."
+                />
+              )}
             </div>
           )}
         </div>

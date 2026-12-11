@@ -19,7 +19,7 @@ async function withServer(app, run) {
 }
 
 const authenticateTestUser = (request, _response, next) => {
-  request.user = { id: "test-user" };
+  request.user = { id: "test-user", role: "user", accountStatus: "approved" };
   next();
 };
 

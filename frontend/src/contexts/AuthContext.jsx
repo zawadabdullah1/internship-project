@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { apiRequest } from "../services/apiClient.js";
 
 const AuthContext = createContext(null);
@@ -7,6 +14,17 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [bootstrapError, setBootstrapError] = useState("");
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const result = await apiRequest("/auth/me");
+      setUser(result.user);
+      return result.user;
+    } catch (error) {
+      if (error.status === 401) setUser(null);
+      throw error;
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -64,9 +82,10 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      refreshUser,
       invalidateSession: () => setUser(null),
     }),
-    [user, loading, bootstrapError],
+    [user, loading, bootstrapError, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

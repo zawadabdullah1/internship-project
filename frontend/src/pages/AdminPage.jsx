@@ -56,9 +56,46 @@ export default function AdminPage() {
     }
   }
 
+  async function decideAccount(account, accountStatus) {
+    if (
+      accountStatus === "rejected" &&
+      !window.confirm(
+        `Reject ${account.name}'s registration? They will be able to sign in only to view the decision notification.`,
+      )
+    ) {
+      return;
+    }
+
+    setPendingUserId(account.id);
+    setActionError("");
+    setNotice("");
+    try {
+      await apiRequest(
+        `/admin/users/${encodeURIComponent(account.id)}/status`,
+        { method: "PATCH", body: { accountStatus } },
+      );
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === account.id ? { ...item, accountStatus } : item,
+        ),
+      );
+      setNotice(
+        `${account.name}'s registration was ${accountStatus}. They will see an in-app notification.`,
+      );
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to update this account request.",
+      );
+    } finally {
+      setPendingUserId("");
+    }
+  }
+
   async function deleteAccount(account) {
     const confirmed = window.confirm(
-      `Permanently delete ${account.name}'s account? Their leads and sessions will also be deleted. This cannot be undone.`,
+      `Permanently delete ${account.name}'s account? Their leads, sessions, and notifications will also be deleted. This cannot be undone.`,
     );
     if (!confirmed) return;
 
@@ -106,7 +143,7 @@ export default function AdminPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         <article className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
           <span className="flex size-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
             <Users size={18} />
@@ -129,6 +166,17 @@ export default function AdminPage() {
             </p>
           </div>
         </article>
+        <article className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <span className="flex size-10 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <Users size={18} />
+          </span>
+          <div>
+            <p className="text-xs text-slate-500">Pending requests</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">
+              {users.filter((account) => account.accountStatus === "pending").length}
+            </p>
+          </div>
+        </article>
       </div>
 
       {(actionError || notice) && (
@@ -148,7 +196,7 @@ export default function AdminPage() {
         <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
           <h3 className="text-sm font-semibold text-slate-900">User accounts</h3>
           <p className="mt-1 text-xs text-slate-500">
-            Deleting an account permanently removes its leads and sessions.
+            Pending users cannot access the workspace. Rejected users can sign in only to view their decision notification. Deleting an account removes its leads and sessions.
           </p>
         </div>
         {loadError ? (
@@ -168,10 +216,10 @@ export default function AdminPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left">
+            <table className="w-full min-w-[900px] text-left">
               <thead className="border-b border-slate-100 bg-slate-50/70">
                 <tr>
-                  {["Account", "Joined", "Leads", "Role", "Actions"].map(
+                  {["Account", "Joined", "Leads", "Access status", "Role", "Actions"].map(
                     (label) => (
                       <th
                         key={label}
@@ -204,6 +252,38 @@ export default function AdminPage() {
                         {account.leadCount}
                       </td>
                       <td className="px-4 py-3.5">
+                        {account.accountStatus === "pending" ? (
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              disabled={pendingUserId === account.id}
+                              onClick={() => decideAccount(account, "approved")}
+                              className="h-8 rounded-md bg-emerald-600 px-2.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              disabled={pendingUserId === account.id}
+                              onClick={() => decideAccount(account, "rejected")}
+                              className="h-8 rounded-md border border-rose-200 px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span
+                            className={`rounded-full px-2 py-1 text-[10px] font-medium ${
+                              account.accountStatus === "approved"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-rose-50 text-rose-700"
+                            }`}
+                          >
+                            {account.accountStatus}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5">
                         <select
                           aria-label={`Role for ${account.email}`}
                           value={account.role}
@@ -234,7 +314,7 @@ export default function AdminPage() {
                 {!users.length && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-5 py-10 text-center text-sm text-slate-500"
                     >
                       No user accounts found.

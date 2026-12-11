@@ -63,7 +63,8 @@ export async function createSession(pool, userId) {
 
 export async function getSessionUser(pool, token) {
   const [rows] = await pool.execute(
-    `SELECT users.id, users.name, users.email, users.role
+    `SELECT users.id, users.name, users.email, users.role,
+            users.account_status AS accountStatus
      FROM sessions
      JOIN users ON users.id = sessions.user_id
      WHERE sessions.token_hash = ? AND sessions.expires_at > UTC_TIMESTAMP()

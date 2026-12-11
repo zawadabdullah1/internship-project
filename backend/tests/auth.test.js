@@ -87,8 +87,10 @@ test("registration stores a password hash and issues an HttpOnly session cookie"
         name: "Jordan Davis",
         email: "jordan@example.com",
         role: "user",
+        accountStatus: "pending",
       },
     });
+    assert.match(statements[0].sql, /account_status/);
     assert.match(statements[0].values[3], /^scrypt\$/);
     assert.notEqual(statements[0].values[3], "a-very-long-password");
     const cookie = response.headers.get("set-cookie");
@@ -111,6 +113,7 @@ test("login verifies passwords and does not reveal whether an email exists", asy
               name: "Jordan",
               email: "jordan@example.com",
               role: "user",
+              account_status: "approved",
               password_hash: passwordHash,
             },
           ],
@@ -280,7 +283,13 @@ test("a session can only read leads under its account owner ID", async () => {
       statements.push({ sql, values });
       if (sql.includes("FROM sessions")) {
         return [
-          [{ id: "owner-1", name: "Jordan", email: "jordan@example.com" }],
+          [{
+            id: "owner-1",
+            name: "Jordan",
+            email: "jordan@example.com",
+            role: "user",
+            accountStatus: "approved",
+          }],
           [],
         ];
       }

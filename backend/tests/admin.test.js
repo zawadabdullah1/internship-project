@@ -21,7 +21,7 @@ async function withServer(app, run) {
 
 function authenticateAs(user) {
   return (request, _response, next) => {
-    request.user = user;
+    request.user = { accountStatus: "approved", ...user };
     next();
   };
 }
@@ -139,6 +139,66 @@ test("administrator cannot demote their own account", async () => {
     assert.equal(response.status, 409);
     assert.deepEqual(await response.json(), {
       error: "You cannot remove your own administrator role.",
+    });
+  });
+
+  test("admin decisions update account status and create user notifications", async () => {
+    const rejectedUserId = "33333333-3333-4333-8333-333333333333";
+    const users = [
+      { id: adminId, role: "admin", account_status: "approved" },
+      { id: userId, role: "user", account_status: "pending" },
+      { id: rejectedUserId, role: "user", account_status: "pending" },
+    ];
+    const notifications = [];
+    const connection = {
+      async beginTransaction() {},
+      async query() {
+        return [users, []];
+      },
+      async execute(sql, values) {
+        if (sql.includes("UPDATE users SET account_status")) {
+          users.find((account) => account.id === values[1]).account_status =
+            values[0];
+        } else if (sql.includes("INSERT INTO notifications")) {
+          notifications.push(values);
+        }
+        return [{ affectedRows: 1 }, []];
+      },
+      async commit() {},
+      async rollback() {},
+      release() {},
+    };
+    const app = createApp({
+      authenticate: authenticateAs({ id: adminId, role: "admin" }),
+      poolProvider: () => ({ getConnection: async () => connection }),
+    });
+
+    await withServer(app, async (baseUrl) => {
+      const approval = await fetch(`${baseUrl}/api/admin/users/${userId}/status`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountStatus: "approved" }),
+      });
+      const rejection = await fetch(
+        `${baseUrl}/api/admin/users/${rejectedUserId}/status`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ accountStatus: "rejected" }),
+        },
+      );
+
+      assert.equal(approval.status, 200);
+      assert.equal(rejection.status, 200);
+      assert.equal(users[1].account_status, "approved");
+      assert.equal(users[2].account_status, "rejected");
+      assert.equal(notifications.length, 2);
+      assert.equal(notifications[0][1], userId);
+      assert.equal(notifications[0][2], "Account approved");
+      assert.match(notifications[0][3], /can now access your workspace/i);
+      assert.equal(notifications[1][1], rejectedUserId);
+      assert.equal(notifications[1][2], "Account registration update");
+      assert.match(notifications[1][3], /was not approved/i);
     });
   });
 });

@@ -12,7 +12,7 @@ This is a tentative product requirements document for the current internship-pro
 
 ## 1. Product overview
 
-LeadFlow is a web application for organizing B2B business prospects. Users manage their own leads, while administrators can manage accounts and leads across the application. Discovery and enrichment are clearly labeled simulations.
+LeadFlow is a web application for organizing B2B business prospects. New users request access through sign-up; an administrator approves or rejects the request, and the decision is shown in an in-app notification. Approved users manage their own leads, while administrators can manage accounts and leads across the application. Discovery and enrichment are clearly labeled simulations.
 
 The application is a frontend and Node.js/Express backend backed by MariaDB. It does not currently scrape external websites or retrieve real enrichment data.
 
@@ -35,6 +35,7 @@ Small sales and business-development workflows often rely on scattered spreadshe
 - A user can register, sign in, and sign out using the web interface.
 - An administrator can manage accounts and access leads across accounts; regular users remain account-scoped.
 - Public sign-up cannot grant administrator privileges.
+- New accounts cannot access lead-management workflows until approved, and users can view the admin decision in-app.
 - Unauthenticated users cannot access protected lead-management routes.
 - Lead create, read, update, and delete operations persist in MariaDB.
 - Dashboard totals and lead lists reflect the signed-in user's records; administrators can review all accounts' leads.
@@ -54,27 +55,26 @@ Needs to demonstrate the application architecture, authentication, lead lifecycl
 
 ### Application roles
 
-- **User:** registers through the public sign-up form and manages only their own lead records.
+- **User:** requests access through the public sign-up form; after approval, manages only their own lead records.
 - **Administrator:** provisioned by a local backend command; can manage account roles, delete accounts, and view or manage all leads.
 
 Public registration cannot assign administrator privileges. The MariaDB `root` account is a database administrator, not an application role.
 
 ## 5. Main user journey
 
-1. A visitor creates an account or signs in.
-2. The application restores the account session and opens the protected dashboard.
-3. The user reviews account-specific lead metrics.
-4. The user may open Find Leads to explore fictional sample records and add chosen records to their account.
-5. The user manages those records in All Leads, including search, filtering, sorting, selection, editing, deletion, and CSV export.
-6. The user may run qualification or simulated enrichment for one or more leads.
-7. An administrator may review accounts, change account roles, delete accounts, and manage leads across accounts.
-8. The user signs out from the profile menu.
+1. A visitor submits the sign-up form and receives a pending account.
+2. The visitor can sign in to a status page while awaiting a decision; lead routes remain blocked.
+3. An administrator approves or rejects the pending account.
+4. The user sees the persistent in-app decision notification; approved users enter the workspace, while rejected users remain on the status page.
+5. Approved users review account-specific lead metrics, manage their own leads, and use simulated discovery, qualification, enrichment, and CSV export.
+6. An administrator may review accounts, change account roles, delete accounts, and manage leads across accounts.
+7. The user signs out from the profile menu.
 
 ## 6. Functional requirements
 
 | ID | Priority | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
-| FR-01 | Must | Account registration and sign-in | Registration validates required fields and unique email; sign-in reports invalid credentials without exposing account existence. |
+| FR-01 | Must | Account registration and sign-in | Registration validates required fields and unique email and creates a pending account; sign-in reports invalid credentials without exposing account existence. |
 | FR-02 | Must | Session management | The backend issues an HttpOnly session cookie, restores the signed-in user, and revokes the session on sign-out. |
 | FR-03 | Must | Account isolation | Regular users can only read or change their own leads; authorized administrators can manage leads across accounts. |
 | FR-04 | Must | Dashboard | Show lead totals and summaries calculated from the current user's records. |
@@ -88,14 +88,17 @@ Public registration cannot assign administrator privileges. The MariaDB `root` a
 | FR-12 | Should | Preferences and responsive UI | Provide bright/dark appearance and usable layouts on desktop, tablet, and mobile. |
 | FR-13 | Must | Clear feedback | Show validation, loading, empty, success, and error states for relevant user actions. |
 | FR-14 | Must | Administrator account management | Provision administrators outside public sign-up; allow administrators to list accounts, change roles, and delete accounts while preventing self-deletion and removal of the last administrator. |
+| FR-15 | Must | Account approval | Administrators can approve or reject pending registrations; only approved accounts can use lead-management routes. |
+| FR-16 | Must | Decision notifications | Persist an in-app notification for each approval/rejection and show it to that account, including rejected users; support marking notifications read. |
 
 ## 7. Data requirements
 
 The MariaDB schema contains:
 
 - **Users**: account name, unique email, password hash, and timestamps.
-- **Role**: `user` or `admin`; new public registrations default to `user`.
+- **Role and account status**: `user` or `admin`; `pending`, `approved`, or `rejected`. Public sign-ups default to `user` and `pending`; existing accounts and provisioned administrators are approved.
 - **Sessions**: a hash of the session token, associated user, expiry, and creation time.
+- **Notifications**: user-owned decision messages with read and creation timestamps.
 - **Leads**: business profile, contact details, qualification status and score, enrichment metadata, dates, and owner ID.
 
 Lead records are owned by a user through `owner_id`. Normalized email, website, and business identity fields support per-account duplicate prevention. Browser localStorage is used for appearance and per-account search-history preferences, not as the authoritative lead store.
@@ -116,6 +119,7 @@ The following are not part of the current prototype:
 - Real scraping, external data-provider calls, or real enrichment.
 - CSV/XLSX import or a server-side export API.
 - Email verification, password recovery, multi-factor authentication, or account lockout.
+- Email delivery of approval decisions; notifications are in-app only.
 - Organization/team sharing and multi-tenant workspaces.
 - Rate limiting, audit history, billing, and production security hardening.
 - A full Docker Compose stack for the API and database.

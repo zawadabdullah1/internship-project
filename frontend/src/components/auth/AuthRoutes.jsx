@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import AccountStatusPage from "../../pages/auth/AccountStatusPage.jsx";
 
 function LoadingSession() {
   return (
@@ -19,6 +20,7 @@ export function RequireAuth({ children }) {
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
+  if (user.accountStatus !== "approved") return <AccountStatusPage />;
   return children;
 }
 

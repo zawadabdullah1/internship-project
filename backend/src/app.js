@@ -6,8 +6,10 @@ import { createLeadRouter } from "./routes/leads.js";
 import { createHealthRouter } from "./routes/health.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
+import { createNotificationsRouter } from "./routes/notifications.js";
 import {
   createRequireAuth,
+  requireApprovedAccount,
   requireAdmin,
   requireTrustedOrigin,
 } from "./middleware/requireAuth.js";
@@ -38,14 +40,21 @@ export function createApp(options = {}) {
   app.use("/api/auth", createAuthRouter({ poolProvider }));
   const requireAuth = options.authenticate ?? createRequireAuth(poolProvider);
   app.use(
+    "/api/notifications",
+    requireAuth,
+    createNotificationsRouter({ poolProvider }),
+  );
+  app.use(
     "/api/admin",
     requireAuth,
+    requireApprovedAccount,
     requireAdmin,
     createAdminRouter({ poolProvider }),
   );
   app.use(
     "/api/leads",
     requireAuth,
+    requireApprovedAccount,
     createLeadRouter({ poolProvider }),
   );
   app.use((_request, response) => {

@@ -32,7 +32,7 @@ try {
   }
 
   await pool.execute(
-    "INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, 'admin')",
+    "INSERT INTO users (id, name, email, password_hash, role, account_status) VALUES (?, ?, ?, ?, 'admin', 'approved')",
     [id, name, email, await hashPassword(password)],
   );
   console.log(`Created administrator account: ${email}`);

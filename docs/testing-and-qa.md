@@ -28,6 +28,8 @@ Configure MariaDB and `backend/.env` using [`../backend/README.md`](../backend/R
 6. Confirm Dashboard charts and totals use the current account's records.
 7. Test responsive layout, inspect the browser console, and check CSV output.
 8. Verify `/api/health` and `/api/health/database`; the latter must be HTTP 200 with correctly configured database credentials.
+9. Sign up a fresh user and confirm they see the pending status page and cannot access leads.
+10. Approve the pending account as an administrator; confirm the user is notified in-app and gains access to the dashboard. Repeat with a rejection and confirm the rejected user can only see the decision notification.
 
 ## Known gaps
 
@@ -35,15 +37,15 @@ Email verification, password recovery, rate limiting, CSV/XLSX imports, server-s
 
 ## Execution record
 
-Implementation environment: 2026-12-04.
+Implementation environment: 2026-12-11.
 
 - Frontend `npm test`: **passed**, 13 tests.
-- Frontend `npm run build`: **passed** after auth/API and dashboard changes; Vite emits the existing React Router `"use client"` directive warning.
-- Backend `npm test`: **passed**, 13 tests including auth/session and owner-scoping checks.
-- Browser check: `/signup` and `/login` render; opening `/dashboard` while signed out redirects to `/login`. The preview could not reach `http://127.0.0.1:3001/api/auth/me` because the backend was not running, so account creation and authenticated browser workflows were not verified.
-- Database operations and `npm run db:migrate`: **not verified**; no local `backend/.env` credentials or configured `leadflow` database were available.
-- The SQL schema parser check found three migration statements (`users`, `sessions`, `leads`); this does not replace applying the migration to MariaDB.
-- Docker configuration: **not verified**; Docker is not installed in the environment.
-- Existing screenshots under `screenshots/` predate authentication and should be recaptured for a final presentation.
-
-Do not report database integration, live account creation, Docker deployment, or real enrichment as passed until those checks have actually been completed.
+- Frontend `npm run build`: **passed**; Vite emits the existing React Router `"use client"` directive warning.
+- Backend `npm test`: **passed**, 21 tests.
+- Database migration: **applied** to the configured local MariaDB database. `/api/health/database` returned HTTP 200.
+- Browser approval flow: a fresh signup remained pending and could not enter the workspace. An administrator approved it; the user then reached the dashboard, saw the persistent approval notification, and marked it read.
+- Browser rejection flow: a second fresh signup was rejected by an administrator. On sign-in, it showed the rejection status and persistent notification. Its dashboard lead route remained gated, and its direct `GET /api/leads` request returned HTTP 403.
+- Dashboard/admin data check: a temporary lead created through the UI appeared in that user's dashboard metrics and industry breakdown, and in the administrator's all-leads view with the correct account owner.
+- Cleanup: all temporary E2E accounts, notifications, and the fixture lead were deleted; the admin user list confirmed they were gone.
+- A stale Vite process initially served an outdated HMR module and caused a false `LeadsProvider` context error. Stopping that process and using the fresh server resolved it; no application code change was needed.
+- The full manual checklist (including all lead-editing/bulk workflows), Docker deployment, and live external data integrations were **not** covered by this run. Find Leads and enrichment remain simulated as noted above.

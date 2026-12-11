@@ -54,3 +54,14 @@ export function requireAdmin(request, _response, next) {
   }
   return next();
 }
+
+export function requireApprovedAccount(request, _response, next) {
+  if (request.user?.accountStatus !== "approved") {
+    const message =
+      request.user?.accountStatus === "rejected"
+        ? "Your account registration was not approved."
+        : "Your account is awaiting administrator approval.";
+    return next(new ApiError(403, message));
+  }
+  return next();
+}
