@@ -55,26 +55,30 @@ export function LeadsProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  const refresh = useCallback(async () => {
-    if (!user) {
-      setLeads([]);
-      setLoading(false);
-      setLoadError("");
-      return;
-    }
+  const refresh = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!user) {
+        setLeads([]);
+        setLoading(false);
+        setLoadError("");
+        return;
+      }
 
-    setLoading(true);
-    setLoadError("");
-    try {
-      setLeads(await fetchAllLeads());
-    } catch (error) {
-      if (error.status === 401) invalidateSession();
-      const message = error instanceof Error ? error.message : "Unable to load your leads.";
-      setLoadError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [user, invalidateSession]);
+      if (!silent) setLoading(true);
+      setLoadError("");
+      try {
+        setLeads(await fetchAllLeads());
+      } catch (error) {
+        if (error.status === 401) invalidateSession();
+        const message =
+          error instanceof Error ? error.message : "Unable to load your leads.";
+        setLoadError(message);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, invalidateSession],
+  );
 
   useEffect(() => {
     let active = true;

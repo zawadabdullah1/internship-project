@@ -6,9 +6,7 @@ import {
   Menu,
   Moon,
   Search,
-  Settings,
   Sun,
-  UserRound,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext.jsx";
@@ -22,8 +20,6 @@ const pageTitles = {
   "/enrichment": "Lead Enrichment",
   "/qualification": "Lead Qualification",
   "/admin": "Administration",
-  "/activity-logs": "Activity Logs",
-  "/settings": "Settings",
 };
 
 const searchablePages = Object.entries(pageTitles).map(([path, title]) => ({
@@ -269,22 +265,6 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
                   {user?.email}
                 </p>
               </div>
-              <Link
-                to="/settings"
-                onClick={() => setProfileOpen(false)}
-                className="mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-slate-700 transition hover:bg-slate-50"
-              >
-                <UserRound size={16} className="text-slate-400" />
-                Account profile
-              </Link>
-              <Link
-                to="/settings"
-                onClick={() => setProfileOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-slate-700 transition hover:bg-slate-50"
-              >
-                <Settings size={16} className="text-slate-400" />
-                Workspace settings
-              </Link>
               {logoutError && (
                 <p role="alert" className="px-3 py-2 text-xs text-rose-700">
                   {logoutError}
@@ -294,7 +274,7 @@ export default function Navbar({ onOpenMobile, theme, onToggleTheme }) {
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+                className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
               >
                 <LogOut size={16} />
                 {loggingOut ? "Signing out…" : "Sign out"}

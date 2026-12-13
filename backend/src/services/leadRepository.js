@@ -42,6 +42,7 @@ function mapLead(row) {
     hasSocialMedia: socialLinks.length > 0,
     dateAdded: row.date_added,
     lastUpdated: row.last_updated,
+    ownerId: row.owner_id ?? null,
     ownerName: row.owner_name ?? "",
     ownerEmail: row.owner_email ?? "",
   };

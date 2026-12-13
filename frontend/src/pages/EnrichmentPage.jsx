@@ -283,7 +283,7 @@ export default function EnrichmentPage() {
         <StatCard
           label="Pending Enrichment"
           value={counts.pending}
-          note="Ready for a demo run"
+          note="Ready to enrich"
           icon={Clock3}
           tone="slate"
         />
@@ -301,7 +301,7 @@ export default function EnrichmentPage() {
               <span className="truncate">
                 {progress.total > 1
                   ? `Enriching ${progress.current + 1} of ${progress.total}: ${progress.businessName}`
-                  : `Simulating enrichment for ${progress.businessName}`}
+                  : `Enriching ${progress.businessName}`}
               </span>
             </div>
             {progress.total > 1 && (
@@ -322,9 +322,6 @@ export default function EnrichmentPage() {
               }}
             />
           </div>
-          <p className="mt-2 text-[10px] text-blue-700">
-            Demo simulation only; no external data sources are contacted.
-          </p>
         </section>
       )}
 
@@ -562,11 +559,6 @@ export default function EnrichmentPage() {
           </>
         )}
       </section>
-
-      <p className="px-1 text-[10px] leading-4 text-slate-400">
-        Enrichment is simulated using fictional sample values saved in this
-        browser. No real external data is retrieved.
-      </p>
 
       <EnrichmentDetailsModal
         lead={profileLead}

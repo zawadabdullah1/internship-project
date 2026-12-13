@@ -299,7 +299,7 @@ export default function QualificationPage() {
           Lead Qualification
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Score and prioritize saved business leads using transparent demo criteria.
+          Score and prioritize your saved business leads.
         </p>
       </div>
 
@@ -307,7 +307,7 @@ export default function QualificationPage() {
         <StatCard
           label="Total Leads"
           value={qualifiedLeads.length}
-          note="In the shared lead workspace"
+          note="In your workspace"
           icon={Users}
           tone="blue"
         />

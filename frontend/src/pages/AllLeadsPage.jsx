@@ -326,8 +326,8 @@ export default function AllLeadsPage() {
         />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <p className="text-[11px] text-slate-500">
-            {Object.keys(industryCounts).length} industries · records stored in
-            MariaDB
+            {Object.keys(industryCounts).length} industries ·{" "}
+            {isAdmin ? "across all accounts" : "saved in your workspace"}
           </p>
           <MoreActionsMenu
             onExportAll={() => exportLeads(leads, "all-leads")}
@@ -364,11 +364,6 @@ export default function AllLeadsPage() {
         }
         isAdmin={isAdmin}
       />
-
-      <p className="px-1 text-[10px] text-slate-400">
-        Lead data is stored in MariaDB. Find Leads and enrichment use
-        illustrative mock data.
-      </p>
 
       <AddLeadModal
         open={isAdding || Boolean(editingLead)}

@@ -202,3 +202,150 @@ test("administrator cannot demote their own account", async () => {
     });
   });
 });
+
+test("administrator can view a specific user's leads and send notifications", async () => {
+  const insertedNotifications = [];
+  const pool = {
+    async query(sql, values) {
+      if (sql.includes("SELECT id FROM users WHERE id = ?")) {
+        return [values[0] === userId ? [{ id: userId }] : [], []];
+      }
+      if (sql.includes("COUNT(*) AS total")) {
+        return [[{ total: 1 }], []];
+      }
+      return [
+        [
+          {
+            id: "LF-1001",
+            owner_id: userId,
+            business_name: "Acme Studio",
+            industry: "Technology",
+            email: "hi@acme.example",
+            phone: "",
+            website: "",
+            location: "Dhaka",
+            description: "",
+            lead_score: 80,
+            status: "Qualified",
+            enrichment_status: "Not enriched",
+            enrichment_source: "",
+            source: "",
+            social_links: "[]",
+            date_added: "2026-12-13",
+            last_updated: "2026-12-13",
+            owner_name: "General User",
+            owner_email: "user@example.test",
+          },
+        ],
+        [],
+      ];
+    },
+    async execute(sql, values) {
+      if (sql.includes("INSERT INTO notifications")) {
+        insertedNotifications.push(values);
+      }
+      return [{ affectedRows: 1 }, []];
+    },
+  };
+
+  const app = createApp({
+    authenticate: authenticateAs({ id: adminId, role: "admin" }),
+    poolProvider: () => pool,
+  });
+
+  await withServer(app, async (baseUrl) => {
+    const leadsResponse = await fetch(`${baseUrl}/api/admin/users/${userId}/leads`);
+    assert.equal(leadsResponse.status, 200);
+    const leadsPayload = await leadsResponse.json();
+    assert.equal(leadsPayload.data.length, 1);
+    assert.equal(leadsPayload.data[0].businessName, "Acme Studio");
+    assert.equal(leadsPayload.data[0].ownerId, userId);
+
+    const badNotify = await fetch(
+      `${baseUrl}/api/admin/users/${userId}/notifications`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "", message: "Hello" }),
+      },
+    );
+    assert.equal(badNotify.status, 400);
+
+    const notifyResponse = await fetch(
+      `${baseUrl}/api/admin/users/${userId}/notifications`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Account update",
+          message: "Please review your qualified leads.",
+        }),
+      },
+    );
+    assert.equal(notifyResponse.status, 201);
+    const notifyPayload = await notifyResponse.json();
+    assert.equal(notifyPayload.notification.userId, userId);
+    assert.equal(insertedNotifications.length, 1);
+    assert.equal(insertedNotifications[0][1], userId);
+    assert.equal(insertedNotifications[0][2], "Account update");
+  });
+});
+
+test("admin updating another user's lead notifies the lead owner", async () => {
+  const notifications = [];
+  const leadRow = {
+    id: "LF-2001",
+    owner_id: userId,
+    business_name: "Delta Co",
+    industry: "Finance",
+    email: "hello@delta.example",
+    phone: "",
+    website: "",
+    location: "Dhaka",
+    description: "",
+    lead_score: 60,
+    status: "Pending",
+    enrichment_status: "Not enriched",
+    enrichment_source: "",
+    source: "",
+    social_links: "[]",
+    date_added: "2026-12-13",
+    last_updated: "2026-12-13",
+    owner_name: "General User",
+    owner_email: "user@example.test",
+  };
+  const pool = {
+    async query() {
+      return [[leadRow], []];
+    },
+    async execute(sql, values) {
+      if (sql.includes("SELECT leads.*")) {
+        return [[leadRow], []];
+      }
+      if (sql.includes("UPDATE leads SET")) {
+        leadRow.status = "Qualified";
+      } else if (sql.includes("INSERT INTO notifications")) {
+        notifications.push(values);
+      }
+      return [{ affectedRows: 1 }, []];
+    },
+  };
+
+  const app = createApp({
+    authenticate: authenticateAs({ id: adminId, role: "admin" }),
+    poolProvider: () => pool,
+  });
+
+  await withServer(app, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/leads/LF-2001`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status: "Qualified" }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0][1], userId);
+    assert.equal(notifications[0][2], "Lead updated by administrator");
+    assert.match(notifications[0][3], /Delta Co/);
+  });
+});

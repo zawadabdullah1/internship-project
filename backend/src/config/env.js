@@ -11,7 +11,7 @@ function readPort(name, fallback) {
 export const config = Object.freeze({
   port: readPort("PORT", 3001),
   frontendOrigins: (process.env.FRONTEND_ORIGIN ??
-    "http://localhost:5173,http://127.0.0.1:4174")
+    "http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:4174")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),

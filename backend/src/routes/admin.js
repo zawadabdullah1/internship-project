@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { listLeads } from "../services/leadRepository.js";
 import { ApiError } from "../services/leadValidation.js";
 
 const userIdPattern =
@@ -40,7 +41,11 @@ export function createAdminRouter({ poolProvider } = {}) {
     const [users] = await poolProvider().query(
       `SELECT users.id, users.name, users.email, users.role,
               users.account_status,
-              users.created_at, COUNT(leads.id) AS lead_count
+              users.created_at,
+              COUNT(leads.id) AS lead_count,
+              SUM(CASE WHEN leads.status = 'Qualified' THEN 1 ELSE 0 END) AS qualified_count,
+              SUM(CASE WHEN leads.status = 'Pending' THEN 1 ELSE 0 END) AS pending_count,
+              MAX(leads.last_updated) AS last_lead_updated
        FROM users
        LEFT JOIN leads ON leads.owner_id = users.id
        GROUP BY users.id, users.name, users.email, users.role,
@@ -56,7 +61,65 @@ export function createAdminRouter({ poolProvider } = {}) {
         accountStatus: user.account_status,
         createdAt: user.created_at,
         leadCount: Number(user.lead_count),
+        qualifiedCount: Number(user.qualified_count ?? 0),
+        pendingCount: Number(user.pending_count ?? 0),
+        lastLeadUpdated: user.last_lead_updated ?? null,
       })),
+    });
+  });
+
+  router.get("/users/:id/leads", async (request, response) => {
+    const { id } = request.params;
+    validateUserId(id);
+    const pool = poolProvider();
+    const [rows] = await pool.query(
+      "SELECT id FROM users WHERE id = ? LIMIT 1",
+      [id],
+    );
+    if (!rows.length) throw new ApiError(404, "User not found.");
+    response.json(await listLeads(pool, id, { page: 1, limit: 250 }));
+  });
+
+  router.post("/users/:id/notifications", async (request, response) => {
+    const { id } = request.params;
+    validateUserId(id);
+    const title = String(request.body?.title ?? "").trim();
+    const message = String(request.body?.message ?? "").trim();
+    if (!title || title.length > 120) {
+      throw new ApiError(
+        400,
+        "Notification title is required and must be at most 120 characters.",
+      );
+    }
+    if (!message || message.length > 500) {
+      throw new ApiError(
+        400,
+        "Notification message is required and must be at most 500 characters.",
+      );
+    }
+
+    const pool = poolProvider();
+    const [rows] = await pool.query(
+      "SELECT id FROM users WHERE id = ? LIMIT 1",
+      [id],
+    );
+    if (!rows.length) throw new ApiError(404, "User not found.");
+
+    const notificationId = randomUUID();
+    await pool.execute(
+      "INSERT INTO notifications (id, user_id, title, message) VALUES (?, ?, ?, ?)",
+      [notificationId, id, title, message],
+    );
+
+    response.status(201).json({
+      notification: {
+        id: notificationId,
+        userId: id,
+        title,
+        message,
+        readAt: null,
+        createdAt: new Date().toISOString(),
+      },
     });
   });
 

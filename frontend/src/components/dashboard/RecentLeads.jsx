@@ -11,7 +11,7 @@ const statusStyles = {
   Unqualified: "bg-rose-50 text-rose-700 ring-rose-600/15",
 };
 
-function LeadDetailsDialog({ lead, onClose }) {
+function LeadDetailsDialog({ lead, isAdmin = false, onClose }) {
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === "Escape") onClose();
@@ -63,6 +63,9 @@ function LeadDetailsDialog({ lead, onClose }) {
             ["Lead score", `${lead.leadScore} / 100`],
             ["Status", lead.status],
             ["Date added", lead.dateAdded],
+            ...(isAdmin
+              ? [["Account owner", lead.ownerName || "Unassigned"]]
+              : []),
           ].map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
@@ -75,14 +78,16 @@ function LeadDetailsDialog({ lead, onClose }) {
           ))}
         </dl>
         <p className="mt-5 border-t border-slate-100 pt-4 text-[11px] text-slate-400">
-          Saved in your private workspace.
+          {isAdmin
+            ? "Visible in administrator overview."
+            : "Saved in your private workspace."}
         </p>
       </section>
     </div>
   );
 }
 
-export default function RecentLeads({ leads }) {
+export default function RecentLeads({ leads, isAdmin = false }) {
   const [query, setQuery] = useState("");
   const [selectedLead, setSelectedLead] = useState(null);
   const filteredLeads = useMemo(() => {
@@ -119,7 +124,9 @@ export default function RecentLeads({ leads }) {
               Recent Leads
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              A quick look at the latest prospects in your workspace
+              {isAdmin
+                ? "A quick look at the latest prospects across all accounts"
+                : "A quick look at the latest prospects in your workspace"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -257,12 +264,15 @@ export default function RecentLeads({ leads }) {
           <p className="text-[11px] text-slate-400">
             Showing {recentLeads.length} of {leads.length} saved leads
           </p>
-          <p className="text-[11px] text-slate-400">Private to your account</p>
+          <p className="text-[11px] text-slate-400">
+            {isAdmin ? "All accounts" : "Private to your account"}
+          </p>
         </div>
       </section>
 
       <LeadDetailsDialog
         lead={selectedLead}
+        isAdmin={isAdmin}
         onClose={() => setSelectedLead(null)}
       />
     </>

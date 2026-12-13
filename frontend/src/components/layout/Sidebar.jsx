@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Activity,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -8,7 +7,6 @@ import {
   LayoutDashboard,
   Search,
   ShieldCheck,
-  Settings,
   Sparkles,
   Target,
   X,
@@ -23,8 +21,6 @@ const navigation = [
   { label: "Lead Enrichment", to: "/enrichment", icon: Sparkles },
   { label: "Lead Qualification", to: "/qualification", icon: Target },
   { label: "Administration", to: "/admin", icon: ShieldCheck, adminOnly: true },
-  { label: "Activity Logs", to: "/activity-logs", icon: Activity },
-  { label: "Settings", to: "/settings", icon: Settings },
 ];
 
 export default function Sidebar({

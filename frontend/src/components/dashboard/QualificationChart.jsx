@@ -28,7 +28,7 @@ function QualificationTooltip({ active, payload }) {
   );
 }
 
-export default function QualificationChart({ leads }) {
+export default function QualificationChart({ leads, isAdmin = false }) {
   const qualificationDistribution = [
     { name: "High Potential", value: leads.filter((lead) => lead.leadScore >= 80).length, color: colors["High Potential"] },
     { name: "Medium Potential", value: leads.filter((lead) => lead.leadScore >= 50 && lead.leadScore < 80).length, color: colors["Medium Potential"] },
@@ -39,7 +39,11 @@ export default function QualificationChart({ leads }) {
   return (
     <ChartCard
       title="Lead Qualification"
-      subtitle="Potential breakdown across your leads"
+      subtitle={
+        isAdmin
+          ? "Potential breakdown across all accounts"
+          : "Potential breakdown across your leads"
+      }
     >
       <div className="relative mx-auto h-[205px] w-full max-w-[260px]">
         <ResponsiveContainer width="100%" height="100%">

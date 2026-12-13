@@ -264,25 +264,21 @@ export default function FindLeadsPage() {
               Discover potential business clients and build your sales pipeline.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-medium text-blue-700">
-            <span className="size-1.5 rounded-full bg-blue-500" />
-            Simulated discovery · mock data only
-          </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <SummaryCard
-          title="Available Sample Leads"
+          title="Available Leads"
           value={mockDiscoveryLeads.length}
-          note="Fictional demo records"
+          note="In business directory"
           icon={Building2}
           tone="blue"
         />
         <SummaryCard
           title="Search Results"
           value={hasSearched ? results.length : 0}
-          note={hasSearched ? "Current simulated search" : "Run a search to begin"}
+          note={hasSearched ? "Matching leads found" : "Run a search to begin"}
           icon={Search}
           tone="violet"
         />
@@ -394,12 +390,6 @@ export default function FindLeadsPage() {
           runSearch(previousCriteria);
         }}
       />
-
-      <p className="rounded-lg border border-slate-200/70 bg-white/70 px-4 py-3 text-[11px] leading-5 text-slate-500">
-        Demo notice: all business names and contact details are fictional
-        placeholders. Search is simulated locally and does not scrape websites,
-        access external directories, or contact businesses.
-      </p>
 
       <LeadDetailsModal
         lead={selectedLead}

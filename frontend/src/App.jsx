@@ -14,7 +14,6 @@ const FindLeadsPage = lazy(() => import("./pages/FindLeadsPage.jsx"));
 const EnrichmentPage = lazy(() => import("./pages/EnrichmentPage.jsx"));
 const QualificationPage = lazy(() => import("./pages/QualificationPage.jsx"));
 const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
-const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage.jsx"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage.jsx"));
 const SignUpPage = lazy(() => import("./pages/auth/SignUpPage.jsx"));
 
@@ -53,18 +52,6 @@ const pages = [
     path: "admin",
     title: "Administration",
     description: "Manage account access and review organization-wide leads.",
-  },
-  {
-    path: "activity-logs",
-    title: "Activity Logs",
-    description:
-      "Keep track of recent actions and lead generation activity.",
-  },
-  {
-    path: "settings",
-    title: "Settings",
-    description:
-      "Manage your LeadFlow workspace preferences.",
   },
 ];
 
@@ -129,10 +116,7 @@ export default function App() {
                     <AdminPage />
                   </AdminOnly>
                 ) : (
-                  <PlaceholderPage
-                    title={page.title}
-                    description={page.description}
-                  />
+                  <Navigate to="/dashboard" replace />
                 )
               }
             />

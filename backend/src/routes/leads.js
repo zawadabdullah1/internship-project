@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import {
   createLead,
@@ -171,14 +172,31 @@ export function createLeadRouter({ poolProvider } = {}) {
   router.patch("/:id", async (request, response) => {
     validateLeadId(request.params.id);
     const updates = validateLeadInput(request.body, { partial: true });
+    const pool = poolProvider();
     const ownerId = request.user.role === "admin" ? null : request.user.id;
     const updated = await updateLead(
-      poolProvider(),
+      pool,
       request.params.id,
       ownerId,
       updates,
     );
     if (!updated) throw new ApiError(404, "Lead not found.");
+    if (
+      request.user.role === "admin" &&
+      updated.ownerId &&
+      updated.ownerId !== request.user.id &&
+      typeof pool.execute === "function"
+    ) {
+      await pool.execute(
+        "INSERT INTO notifications (id, user_id, title, message) VALUES (?, ?, ?, ?)",
+        [
+          randomUUID(),
+          updated.ownerId,
+          "Lead updated by administrator",
+          `An administrator updated "${updated.businessName}" (Status: ${updated.status}, Score: ${updated.leadScore}).`,
+        ],
+      );
+    }
     response.json({ data: updated });
   });
 
